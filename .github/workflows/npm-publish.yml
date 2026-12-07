@@ -108,6 +108,7 @@ jobs:
           TARBALL=$(node -e "const d = JSON.parse(require('fs').readFileSync('pack-summary.json', 'utf8')); process.stdout.write(d[0].filename);")
           INTEGRITY=$(node -e "const d = JSON.parse(require('fs').readFileSync('pack-summary.json', 'utf8')); process.stdout.write(d[0].integrity);")
           SHA256=$(sha256sum "$TARBALL" | awk '{print $1}')
+          npm publish "./$TARBALL" --dry-run --ignore-scripts
           echo "tarball_name=$TARBALL" >> "$GITHUB_OUTPUT"
           echo "tarball_sha256=$SHA256" >> "$GITHUB_OUTPUT"
           echo "tarball_integrity=$INTEGRITY" >> "$GITHUB_OUTPUT"
@@ -177,4 +178,6 @@ jobs:
       - name: Publish Exact Verified Tarball with OIDC Provenance
         env:
           TARBALL_NAME: ${{ needs.build-and-verify.outputs.tarball_name }}
-        run: npm publish "candidate/$TARBALL_NAME" --registry=https://registry.npmjs.org/ --access public --provenance --ignore-scripts
+        run: |
+          cd candidate
+          npm publish "./$TARBALL_NAME" --registry=https://registry.npmjs.org/ --access public --provenance --ignore-scripts
