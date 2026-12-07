@@ -18,9 +18,10 @@ export function mergeManagedEntrypointFile(existingContent, managedBlock, isCurs
   }
 
   const text = String(existingContent);
-  if (text.includes(MANAGED_START_MARKER) && text.includes(MANAGED_END_MARKER)) {
-    const startIndex = text.indexOf(MANAGED_START_MARKER);
-    const endIndex = text.indexOf(MANAGED_END_MARKER) + MANAGED_END_MARKER.length;
+  const startIndex = text.indexOf(MANAGED_START_MARKER);
+  const endMarkerIndex = text.indexOf(MANAGED_END_MARKER);
+  if (startIndex !== -1 && endMarkerIndex !== -1 && startIndex < endMarkerIndex) {
+    const endIndex = endMarkerIndex + MANAGED_END_MARKER.length;
     return text.substring(0, startIndex) + managedBlock + text.substring(endIndex);
   }
 

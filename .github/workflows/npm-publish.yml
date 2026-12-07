@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: "Release candidate version (e.g. 0.1.0)"
+        description: "Release candidate version (e.g. 0.1.1)"
         required: true
-        default: "0.1.0"
+        default: "0.1.1"
         type: string
       dry_run:
         description: "Dry-run verification only (do not publish to registry)"
@@ -16,17 +16,26 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
-  publish-verification:
-    name: Build, Verify & Publish npm Package
+  build-and-verify:
+    name: Build & Verify Candidate Tarball
     runs-on: ubuntu-latest
+    outputs:
+      tarball_name: ${{ steps.pack.outputs.tarball_name }}
+      tarball_sha256: ${{ steps.pack.outputs.tarball_sha256 }}
+      tarball_integrity: ${{ steps.pack.outputs.tarball_integrity }}
     steps:
-      - name: Validate Branch Authority
+      - name: Validate Branch Authority & Version Format
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
           if [ "${{ github.ref }}" != "refs/heads/main" ]; then
             echo "npm distribution releases are only authorized from 'main'."
+            exit 1
+          fi
+          if ! [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]; then
+            echo "Invalid SemVer release_version format."
             exit 1
           fi
 
@@ -43,8 +52,27 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
-          registry-url: "https://registry.npmjs.org/"
+          node-version: "24"
+
+      - name: Verify Node.js and Ensure npm >= 11.5.1 for OIDC
+        run: |
+          CURRENT_NPM=$(npm --version)
+          echo "Initial Node: $(node --version), npm: $CURRENT_NPM"
+          node -e '
+            const [maj, min, pat] = process.argv[1].split(".").map(Number);
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)));
+            process.exit(ok ? 0 : 1);
+          ' "$CURRENT_NPM" || npm install -g "npm@^11.5.1"
+          VERIFIED_NPM=$(npm --version)
+          echo "Verified Node: $(node --version), npm: $VERIFIED_NPM"
+          node -e '
+            const [maj, min, pat] = process.argv[1].split(".").map(Number);
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)));
+            if (!ok) {
+              console.error("npm >= 11.5.1 is required for OIDC Trusted Publishing, got:", process.argv[1]);
+              process.exit(1);
+            }
+          ' "$VERIFIED_NPM"
 
       - name: Install Python Dependencies
         run: python -m pip install -r requirements.txt
@@ -52,42 +80,101 @@ jobs:
       - name: Structural Repository Validation
         run: python scripts/validate.py
 
-      - name: Run Test Suites
+      - name: Run Repository Test Suites
         run: |
+          python -m unittest discover -s evals/security-audit -p "test_*.py" -v
+          python -m unittest discover -s scripts/tests -p "test_*.py" -v
           python -m unittest discover -s tests -p "test_*.py" -v
           python -m unittest discover -s tests/career -p "test_*.py" -v
           node web-app/career/tests/components.test.cjs
           node --test web-app/visualize/tests/*.test.mjs
 
       - name: Compile Distribution Package
-        run: python scripts/compile_distribution.py --output-dir dist/npm/cli --version "${{ inputs.release_version }}"
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: python scripts/compile_distribution.py --output-dir dist/npm/cli --version "$RELEASE_VERSION"
 
-      - name: Run Node CLI Parity and Doctor Tests
+      - name: Run Node CLI & Parity Tests Against Compiled Candidate
         run: |
           node --test packages/cli/tests/*.test.mjs
           python -m unittest discover -s tests -p "test_npm_parity.py" -v
 
-      - name: Generate & Inspect Candidate Tarball
+      - name: Generate & Record Exact Candidate Tarball
+        id: pack
         run: |
           cd dist/npm/cli
           npm pack --json --ignore-scripts > pack-summary.json
           cat pack-summary.json
+          TARBALL=$(node -e "const d = JSON.parse(require('fs').readFileSync('pack-summary.json', 'utf8')); process.stdout.write(d[0].filename);")
+          INTEGRITY=$(node -e "const d = JSON.parse(require('fs').readFileSync('pack-summary.json', 'utf8')); process.stdout.write(d[0].integrity);")
+          SHA256=$(sha256sum "$TARBALL" | awk '{print $1}')
+          echo "tarball_name=$TARBALL" >> "$GITHUB_OUTPUT"
+          echo "tarball_sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "tarball_integrity=$INTEGRITY" >> "$GITHUB_OUTPUT"
 
-      - name: Upload Candidate Tarball Artifact
+      - name: Upload Exact Candidate Tarball Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: agent-toolkit-core-cli-${{ inputs.release_version }}
-          path: dist/npm/cli/*.tgz
+          name: agent-toolkit-core-cli-candidate
+          path: |
+            dist/npm/cli/*.tgz
+            dist/npm/cli/pack-summary.json
           retention-days: 14
 
-      - name: Publish to npm Registry
-        if: ${{ inputs.dry_run == false }}
+  publish:
+    name: Publish Exact Verified Tarball (OIDC)
+    needs: build-and-verify
+    if: ${{ inputs.dry_run == false }}
+    runs-on: ubuntu-latest
+    environment: npm-production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Verify Node.js and Ensure npm >= 11.5.1 for OIDC
         run: |
-          cd dist/npm/cli
-          # For GitHub Actions Trusted Publishing (OIDC):
-          # npm publish --access public --provenance
-          # If using auth token secret:
-          echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" > .npmrc
-          npm publish --access public
+          CURRENT_NPM=$(npm --version)
+          echo "Initial Node: $(node --version), npm: $CURRENT_NPM"
+          node -e '
+            const [maj, min, pat] = process.argv[1].split(".").map(Number);
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)));
+            process.exit(ok ? 0 : 1);
+          ' "$CURRENT_NPM" || npm install -g "npm@^11.5.1"
+          VERIFIED_NPM=$(npm --version)
+          echo "Verified Node: $(node --version), npm: $VERIFIED_NPM"
+          node -e '
+            const [maj, min, pat] = process.argv[1].split(".").map(Number);
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)));
+            if (!ok) {
+              console.error("npm >= 11.5.1 is required for OIDC Trusted Publishing, got:", process.argv[1]);
+              process.exit(1);
+            }
+          ' "$VERIFIED_NPM"
+
+      - name: Download Verified Candidate Tarball
+        uses: actions/download-artifact@v4
+        with:
+          name: agent-toolkit-core-cli-candidate
+          path: candidate
+
+      - name: Verify Exact Tarball Checksum Before Publish
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          EXPECTED_SHA256: ${{ needs.build-and-verify.outputs.tarball_sha256 }}
+          TARBALL_NAME: ${{ needs.build-and-verify.outputs.tarball_name }}
+        run: |
+          cd candidate
+          ACTUAL_SHA256=$(sha256sum "$TARBALL_NAME" | awk '{print $1}')
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+            echo "Tarball SHA-256 mismatch! Aborting publication."
+            exit 1
+          fi
+
+      - name: Publish Exact Verified Tarball with OIDC Provenance
+        env:
+          TARBALL_NAME: ${{ needs.build-and-verify.outputs.tarball_name }}
+        run: npm publish "candidate/$TARBALL_NAME" --registry=https://registry.npmjs.org/ --access public --provenance --ignore-scripts

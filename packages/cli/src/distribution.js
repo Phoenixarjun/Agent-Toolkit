@@ -73,7 +73,11 @@ export function loadContract(type, id, adapterName, allOptional = false, resourc
   if (!contractRelPath) {
     throw new Error(`No compiled installation contract found for ${normalizedType} '${id}' on adapter '${adapterName}'.`);
   }
-  const contractFullPath = path.join(dir, contractRelPath);
+  const resolvedDir = path.resolve(dir);
+  const contractFullPath = path.resolve(resolvedDir, contractRelPath);
+  if (!contractFullPath.startsWith(resolvedDir + path.sep)) {
+    throw new Error(`Invalid contract path outside distribution root: ${contractRelPath}`);
+  }
   if (!fs.existsSync(contractFullPath)) {
     throw new Error(`Compiled contract missing on disk: ${contractFullPath}`);
   }

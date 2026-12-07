@@ -1,10 +1,10 @@
 {
   "name": "@agent-toolkit-core/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Agent Toolkit CLI — Reusable engineering capabilities, procedures, and companion applications for AI coding assistants",
   "type": "module",
   "bin": {
-    "agent-toolkit": "./bin/agent-toolkit.js"
+    "agent-toolkit": "bin/agent-toolkit.js"
   },
   "files": [
     "bin",
