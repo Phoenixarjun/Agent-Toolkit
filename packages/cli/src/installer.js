@@ -5,6 +5,8 @@ import { mergeManagedEntrypointFile } from './entrypoint.js';
 import { loadManifest, saveManifest, createInitialManifest } from './manifest.js';
 import { findResourcesDir } from './distribution.js';
 
+const VALID_CONFLICT_POLICIES = new Set(['abort', 'replace', 'keep']);
+
 export function sha256Content(content) {
   const hasher = crypto.createHash('sha256');
   if (typeof content === 'string') {
@@ -22,16 +24,30 @@ export function sha256File(filePath) {
   return hasher.digest('hex');
 }
 
+function isWithinResolvedRoot(candidate, root) {
+  return candidate === root || candidate.startsWith(root + path.sep);
+}
+
+function resolveRealRoot(targetDir) {
+  const resolved = path.resolve(targetDir);
+  if (fs.existsSync(resolved)) {
+    return fs.realpathSync(resolved);
+  }
+  return resolved;
+}
+
 export function ensureSafeRelativePath(targetDir, relPath, rejectSymlinks = false) {
   if (typeof relPath !== 'string') {
     throw new Error(`Invalid path type: expected string, got ${typeof relPath}`);
+  }
+  if (relPath.includes('\0')) {
+    throw new Error('Invalid relative path: null byte rejected');
   }
   const trimmed = relPath.trim();
   if (!trimmed) {
     throw new Error('Invalid relative path: path cannot be empty');
   }
 
-  // Reject leading slashes or Windows absolute / drive / UNC
   if (trimmed.startsWith('/') || trimmed.startsWith('\\')) {
     throw new Error(`Path traversal detected: root-relative or absolute path '${relPath}'`);
   }
@@ -39,36 +55,73 @@ export function ensureSafeRelativePath(targetDir, relPath, rejectSymlinks = fals
     throw new Error(`Path traversal detected: absolute or drive-qualified path '${relPath}'`);
   }
 
-  // Check parts for traversal
   const normalized = path.normalize(trimmed);
-  const parts = normalized.split(/[/\\]+/);
-  for (const part of parts) {
+  const rawParts = trimmed.split(/[/\\]+/).filter(Boolean);
+  const normParts = normalized.split(/[/\\]+/).filter(Boolean);
+  for (const part of [...rawParts, ...normParts]) {
     if (part === '..' || part.startsWith('..')) {
       throw new Error(`Path traversal detected: '${relPath}' contains parent traversal component`);
     }
   }
 
-  const resolvedTarget = path.resolve(targetDir);
-  const resolvedChild = path.resolve(targetDir, normalized);
+  const resolvedTarget = resolveRealRoot(targetDir);
+  const resolvedChild = path.resolve(resolvedTarget, normalized);
 
-  // Check containment
-  if (!resolvedChild.startsWith(resolvedTarget + path.sep) && resolvedChild !== resolvedTarget) {
+  if (!isWithinResolvedRoot(resolvedChild, resolvedTarget)) {
     throw new Error(`Destination path escapes target directory: '${relPath}'`);
   }
 
-  // Check symlinks along existing components if rejectSymlinks
-  if (rejectSymlinks && fs.existsSync(resolvedChild)) {
-    const stat = fs.lstatSync(resolvedChild);
+  let curr = resolvedTarget;
+  for (const seg of normParts) {
+    curr = path.join(curr, seg);
+    let stat = null;
+    try {
+      stat = fs.lstatSync(curr);
+    } catch (err) {
+      if (err && err.code === 'ENOENT') {
+        break;
+      }
+      throw new Error(`Unable to inspect path '${relPath}': ${err.message}`);
+    }
     if (stat.isSymbolicLink()) {
-      throw new Error(`Symlink rejected: '${relPath}' is a symbolic link`);
+      if (rejectSymlinks) {
+        throw new Error(`Symlink rejected: '${relPath}' traverses or targets symbolic link '${curr}'`);
+      }
+      let realSegment = null;
+      try {
+        realSegment = fs.realpathSync(curr);
+      } catch (err) {
+        throw new Error(`Dangling or inaccessible symlink detected at '${curr}': ${err.message}`);
+      }
+      if (!isWithinResolvedRoot(realSegment, resolvedTarget)) {
+        throw new Error(`Symlink escape detected: '${curr}' resolves outside target directory`);
+      }
+    }
+  }
+
+  if (fs.existsSync(resolvedChild)) {
+    const realLeaf = fs.realpathSync(resolvedChild);
+    if (!isWithinResolvedRoot(realLeaf, resolvedTarget)) {
+      throw new Error(`Destination path escapes target directory via symlink: '${relPath}'`);
     }
   }
 
   return resolvedChild;
 }
 
+export function resolveConflictPolicy(options = {}) {
+  if (options.force) {
+    return 'replace';
+  }
+  const policy = options.onConflict === undefined || options.onConflict === null ? 'abort' : options.onConflict;
+  if (typeof policy !== 'string' || !VALID_CONFLICT_POLICIES.has(policy)) {
+    throw new Error(`Unsupported conflict policy '${policy}'. Valid policies: abort, replace, keep.`);
+  }
+  return policy;
+}
+
 export function planInstallation(targetDir, contract, options = {}) {
-  const onConflict = options.onConflict || (options.force ? 'replace' : 'abort');
+  const onConflict = resolveConflictPolicy(options);
   const existingManifest = loadManifest(targetDir);
   const existingFiles = existingManifest ? existingManifest.files || {} : {};
 
@@ -82,8 +135,16 @@ export function planInstallation(targetDir, contract, options = {}) {
 
   for (const fileItem of contract.files) {
     const relDest = fileItem.rel_destination;
-    const destFull = ensureSafeRelativePath(targetDir, relDest);
-    const exists = fs.existsSync(destFull);
+    const destFull = ensureSafeRelativePath(targetDir, relDest, true);
+    let exists = false;
+    try {
+      fs.lstatSync(destFull);
+      exists = true;
+    } catch (err) {
+      if (!err || err.code !== 'ENOENT') {
+        throw err;
+      }
+    }
 
     if (relDest === entrypointFile) {
       if (exists) {
@@ -99,22 +160,27 @@ export function planInstallation(targetDir, contract, options = {}) {
       if (isManaged) {
         const currentHash = sha256File(destFull);
         const recordedHash = existingFiles[relDest].sha256;
-        if (currentHash !== recordedHash) {
-          warnings.push(`Locally modified managed file: ${relDest}`);
-        }
-        if (onConflict === 'replace' || onConflict === 'abort') {
-          filesToUpdate.push({ ...fileItem, destFull, reason: 'UPDATE_MANAGED' });
+        if (recordedHash && currentHash !== recordedHash) {
+          const modMsg = `Locally modified managed file: ${relDest}`;
+          warnings.push(modMsg);
+          conflicts.push(modMsg);
+          if (onConflict === 'replace') {
+            filesToUpdate.push({ ...fileItem, destFull, reason: 'REPLACE_MODIFIED_MANAGED' });
+          } else if (onConflict === 'keep') {
+            filesToKeep.push({ ...fileItem, destFull, reason: 'KEEP_MODIFIED_MANAGED' });
+          }
         } else if (onConflict === 'keep') {
-          filesToKeep.push({ ...fileItem, destFull });
+          filesToKeep.push({ ...fileItem, destFull, reason: 'KEEP_MANAGED' });
+        } else {
+          filesToUpdate.push({ ...fileItem, destFull, reason: 'UPDATE_MANAGED' });
         }
       } else {
-        // Unmanaged existing file
         const conflictMsg = `Pre-existing unmanaged file: ${relDest}`;
         conflicts.push(conflictMsg);
         if (onConflict === 'replace') {
           filesToUpdate.push({ ...fileItem, destFull, reason: 'REPLACE_UNMANAGED' });
         } else if (onConflict === 'keep') {
-          filesToKeep.push({ ...fileItem, destFull });
+          filesToKeep.push({ ...fileItem, destFull, reason: 'KEEP_UNMANAGED' });
         }
       }
     } else {
@@ -152,9 +218,9 @@ export function applyInstallation(targetDir, contract, options = {}) {
   if (!manifest) {
     manifest = createInitialManifest(contract, plan.onConflict);
   } else {
-    // Merge artifacts
     manifest.installed_at = new Date().toISOString();
     manifest.adapter = contract.adapter;
+    manifest.conflict_policy = plan.onConflict;
     if (contract.capability.type === 'profile') {
       manifest.profile = contract.capability.id;
     } else {
@@ -170,79 +236,105 @@ export function applyInstallation(targetDir, contract, options = {}) {
     }
   }
 
+  const keepSet = new Set(plan.filesToKeep.map((item) => item.rel_destination));
+  const backupStamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const backupRelRoot = path.join('.agent-toolkit', 'backups', backupStamp);
+
   const backups = [];
+  const backedUpPairs = [];
   const created = [];
+  const createdAbsPaths = [];
   const updated = [];
 
   const entrypointFile = contract.entrypoint ? contract.entrypoint.file : null;
 
-  for (const item of contract.files) {
-    const relDest = item.rel_destination;
-    const destFull = ensureSafeRelativePath(targetDir, relDest);
-    const parentDir = path.dirname(destFull);
-    fs.mkdirSync(parentDir, { recursive: true });
-
-    let fileContent = null;
-    let fileHash = null;
-
-    if (relDest === entrypointFile) {
-      let existingText = null;
-      if (fs.existsSync(destFull)) {
-        existingText = fs.readFileSync(destFull, 'utf-8');
-      }
-      const isCursor = contract.adapter === 'cursor';
-      fileContent = mergeManagedEntrypointFile(existingText, contract.entrypoint.managedBlock, isCursor);
-      fileHash = sha256Content(fileContent);
-      fs.writeFileSync(destFull, fileContent, 'utf-8');
-      if (existingText !== null) {
-        updated.push(relDest);
-      } else {
-        created.push(relDest);
-      }
-    } else {
-      if (item.content !== undefined && item.content !== null) {
-        fileContent = item.content;
-        fileHash = sha256Content(fileContent);
-      } else if (item.source_path) {
-        const srcFull = path.join(resourcesDir, item.source_path);
-        if (!fs.existsSync(srcFull)) {
-          throw new Error(`Package resource missing: ${item.source_path}`);
-        }
-        fileContent = fs.readFileSync(srcFull);
-        fileHash = sha256Content(fileContent);
-      } else {
-        throw new Error(`File specification for ${relDest} has neither content nor source_path`);
+  try {
+    for (const item of contract.files) {
+      const relDest = item.rel_destination;
+      if (keepSet.has(relDest)) {
+        continue;
       }
 
+      const destFull = ensureSafeRelativePath(targetDir, relDest, true);
+      const parentDir = path.dirname(destFull);
+      fs.mkdirSync(parentDir, { recursive: true });
+
+      let fileContent = null;
+      let fileHash = null;
       const exists = fs.existsSync(destFull);
-      if (exists) {
-        if (plan.onConflict === 'keep' && !manifest.files[relDest]) {
-          // Skip keep
-          continue;
-        }
-        // Backup if unmanaged and replace
-        if (!manifest.files[relDest] && plan.onConflict === 'replace') {
-          const bakPath = `${destFull}.bak.${Date.now()}`;
-          fs.copyFileSync(destFull, bakPath);
-          backups.push(path.relative(targetDir, bakPath));
-        }
-        updated.push(relDest);
-      } else {
-        created.push(relDest);
+
+      if (exists && plan.onConflict === 'replace') {
+        const backupRel = path.join(backupRelRoot, relDest);
+        const backupFull = ensureSafeRelativePath(targetDir, backupRel, true);
+        fs.mkdirSync(path.dirname(backupFull), { recursive: true });
+        fs.copyFileSync(destFull, backupFull);
+        backedUpPairs.push({ orig: destFull, backup: backupFull });
+        backups.push(backupRel.split(path.sep).join('/'));
       }
 
-      fs.writeFileSync(destFull, fileContent);
+      if (relDest === entrypointFile) {
+        const existingText = exists ? fs.readFileSync(destFull, 'utf-8') : null;
+        const isCursor = contract.adapter === 'cursor';
+        fileContent = mergeManagedEntrypointFile(existingText, contract.entrypoint.managedBlock, isCursor);
+        fileHash = sha256Content(fileContent);
+        fs.writeFileSync(destFull, fileContent, 'utf-8');
+        if (exists) {
+          updated.push(relDest);
+        } else {
+          created.push(relDest);
+          createdAbsPaths.push(destFull);
+        }
+      } else {
+        if (item.content !== undefined && item.content !== null) {
+          fileContent = item.content;
+          fileHash = sha256Content(fileContent);
+        } else if (item.source_path) {
+          const srcFull = ensureSafeRelativePath(resourcesDir, item.source_path, true);
+          if (!fs.existsSync(srcFull)) {
+            throw new Error(`Package resource missing: ${item.source_path}`);
+          }
+          fileContent = fs.readFileSync(srcFull);
+          fileHash = sha256Content(fileContent);
+        } else {
+          throw new Error(`File specification for ${relDest} has neither content nor source_path`);
+        }
+
+        if (exists) {
+          updated.push(relDest);
+        } else {
+          created.push(relDest);
+          createdAbsPaths.push(destFull);
+        }
+
+        fs.writeFileSync(destFull, fileContent);
+      }
+
+      manifest.files[relDest] = {
+        sha256: fileHash,
+        source: item.source_path || null,
+        adapter_specific: Boolean(item.is_adapter_specific),
+      };
     }
 
-    manifest.files[relDest] = {
-      sha256: fileHash,
-      source: item.source_path || null,
-      adapter_specific: Boolean(item.is_adapter_specific),
-    };
+    manifest.backups = (manifest.backups || []).concat(backups);
+    saveManifest(targetDir, manifest);
+  } catch (err) {
+    for (const createdPath of createdAbsPaths.reverse()) {
+      try {
+        if (fs.existsSync(createdPath)) {
+          fs.unlinkSync(createdPath);
+        }
+      } catch {
+      }
+    }
+    for (const pair of backedUpPairs) {
+      try {
+        fs.copyFileSync(pair.backup, pair.orig);
+      } catch {
+      }
+    }
+    throw err;
   }
-
-  manifest.backups = (manifest.backups || []).concat(backups);
-  saveManifest(targetDir, manifest);
 
   return {
     status: 'SUCCESS',

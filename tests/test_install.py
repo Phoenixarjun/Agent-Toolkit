@@ -830,6 +830,55 @@ class TestTrustedWorkflowResolutionHardening(unittest.TestCase):
             content = installed_ce.read_text(encoding="utf-8")
             self.assertIn(".agent-toolkit/workflows/code-impact-exploration/WORKFLOW.md", content)
 
+    def test_no_duplicated_agent_toolkit_path_prefixes_across_compiled_skills(self):
+        for adapter in ["claude-code", "cursor", "codex", "antigravity"]:
+            for skill_id in ["security-audit", "research", "code", "code-explore", "app-check", "ui-ux-design"]:
+                with tempfile.TemporaryDirectory() as td:
+                    target_dir = Path(td)
+                    plan = build_installation_plan(target_dir, adapter=adapter, skill_id=skill_id, all_optional=True)
+                    apply_installation_plan(plan)
+                    for pf in plan.files:
+                        if pf.rel_destination.endswith("SKILL.md") and pf.content:
+                            self.assertNotIn(".agent-toolkit/.agent-toolkit/", pf.content, f"Double prefix in {skill_id}/{adapter}")
+
+    def test_cursor_specialist_agents_have_single_frontmatter(self):
+        plan = build_installation_plan(self.target, adapter="cursor", skill_id="security-audit")
+        for pf in plan.files:
+            if pf.rel_destination.startswith(".cursor/rules/") and pf.rel_destination != ".cursor/rules/agent-toolkit.mdc":
+                self.assertIsNotNone(pf.content)
+                self.assertTrue(pf.content.startswith("---\n"))
+                rest = pf.content[4:]
+                end_idx = rest.find("\n---\n")
+                self.assertNotEqual(end_idx, -1)
+                body = rest[end_idx + 5:]
+                self.assertFalse(body.lstrip().startswith("---\n"), f"Double frontmatter in {pf.rel_destination}")
+
+    def test_validator_scripts_packaged_when_skill_installed(self):
+        expected_scripts = {
+            "security-audit": [".agent-toolkit/scripts/validate_security_audit.py"],
+            "app-check": [".agent-toolkit/scripts/validate_app_check.py"],
+            "research": [".agent-toolkit/scripts/validate_research.py", ".agent-toolkit/scripts/render_research.py"],
+            "intent-capture": [".agent-toolkit/scripts/new_intent.py", ".agent-toolkit/scripts/validate_intent.py"],
+        }
+        for skill_id, scripts_list in expected_scripts.items():
+            with tempfile.TemporaryDirectory() as td:
+                t_dir = Path(td)
+                plan = build_installation_plan(t_dir, adapter="claude-code", skill_id=skill_id, all_optional=True)
+                apply_installation_plan(plan)
+                for rel_s in scripts_list:
+                    self.assertTrue((t_dir / rel_s).exists(), f"Missing {rel_s} when installing {skill_id}")
+
+    def test_sequential_installs_preserve_previous_manifest_entries(self):
+        p1 = build_installation_plan(self.target, adapter="claude-code", skill_id="code-review")
+        apply_installation_plan(p1)
+        p2 = build_installation_plan(self.target, adapter="claude-code", skill_id="tdd")
+        m2 = apply_installation_plan(p2)
+        self.assertIn(".claude/skills/code-review/SKILL.md", m2["files"])
+        self.assertIn(".claude/skills/tdd/SKILL.md", m2["files"])
+        report = run_doctor(self.target)
+        self.assertEqual(report["status"], "PASS")
+        self.assertGreaterEqual(report["verified_files"], 10)
+
 
 if __name__ == "__main__":
     unittest.main()

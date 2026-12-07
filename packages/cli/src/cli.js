@@ -1,7 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
-import { loadDistributionIndex, normalizeAdapter, loadContract } from './distribution.js';
-import { planInstallation, applyInstallation } from './installer.js';
+import { loadDistributionIndex, loadContract } from './distribution.js';
+import { ensureSafeRelativePath, planInstallation, applyInstallation, resolveConflictPolicy } from './installer.js';
 import { runDoctor } from './doctor.js';
 import { startCompanionServer } from './server.js';
 
@@ -37,6 +37,13 @@ Options:
 `);
 }
 
+function readOptionValue(args, index, flag) {
+  if (index + 1 >= args.length || args[index + 1].startsWith('-')) {
+    throw new Error(`Missing value for option '${flag}'.`);
+  }
+  return args[index + 1];
+}
+
 export function parseArgs(args) {
   const parsed = {
     command: null,
@@ -70,28 +77,39 @@ export function parseArgs(args) {
       parsed.force = true;
       parsed.onConflict = 'replace';
     } else if (arg === '--skill') {
+      parsed.skill = readOptionValue(args, i, arg);
       i++;
-      parsed.skill = args[i];
     } else if (arg === '--profile') {
+      parsed.profile = readOptionValue(args, i, arg);
       i++;
-      parsed.profile = args[i];
     } else if (arg === '--adapter' || arg === '--agent') {
+      parsed.adapter = readOptionValue(args, i, arg);
       i++;
-      parsed.adapter = args[i];
     } else if (arg === '--into') {
+      parsed.into = readOptionValue(args, i, arg);
       i++;
-      parsed.into = args[i];
     } else if (arg === '--on-conflict') {
+      const value = readOptionValue(args, i, arg);
+      resolveConflictPolicy({ onConflict: value });
+      parsed.onConflict = value;
       i++;
-      parsed.onConflict = args[i];
     } else if (arg === '--port') {
+      const rawPort = readOptionValue(args, i, arg);
+      const portNum = Number(rawPort);
+      if (!Number.isInteger(portNum) || portNum < 0 || portNum > 65535) {
+        throw new Error(`Invalid port number '${rawPort}'. Expected integer between 0 and 65535.`);
+      }
+      parsed.port = portNum;
       i++;
-      parsed.port = parseInt(args[i], 10) || 4173;
-    } else if (!arg.startsWith('-')) {
+    } else if (arg.startsWith('-')) {
+      throw new Error(`Unknown option: '${arg}'.`);
+    } else {
       if (!parsed.command) {
         parsed.command = arg;
       } else if (!parsed.subcommand) {
         parsed.subcommand = arg;
+      } else {
+        throw new Error(`Unexpected positional argument: '${arg}'.`);
       }
     }
     i++;
@@ -129,19 +147,19 @@ export async function main(argv = process.argv.slice(2)) {
         console.log(JSON.stringify(payload, null, 2));
       } else {
         if (sub === 'all' || sub === 'skills') {
-          console.log('\nAvailable Standalone Skills (16):');
+          console.log(`\nAvailable Standalone Skills (${index.skills.length}):`);
           for (const s of index.skills) {
             console.log(`  - ${s.id.padEnd(22)} (${s.version}) [${s.category}]`);
           }
         }
         if (sub === 'all' || sub === 'profiles') {
-          console.log('\nAvailable Composed Profiles (8):');
+          console.log(`\nAvailable Composed Profiles (${index.profiles.length}):`);
           for (const p of index.profiles) {
             console.log(`  - ${p.id.padEnd(22)}: ${p.description}`);
           }
         }
         if (sub === 'all' || sub === 'adapters') {
-          console.log('\nSupported Assistant Adapters (7):');
+          console.log(`\nSupported Assistant Adapters (${index.adapters.length}):`);
           for (const a of index.adapters) {
             console.log(`  - ${a.name.padEnd(16)}: ${a.description}`);
           }
@@ -157,12 +175,9 @@ export async function main(argv = process.argv.slice(2)) {
       const type = args.profile ? 'profile' : 'skill';
       const id = args.profile || args.skill;
 
-      let meta = null;
-      if (type === 'skill') {
-        meta = index.skills.find((s) => s.id.toLowerCase() === id.toLowerCase());
-      } else {
-        meta = index.profiles.find((p) => p.id.toLowerCase() === id.toLowerCase());
-      }
+      const meta = type === 'skill'
+        ? index.skills.find((s) => s.id.toLowerCase() === id.toLowerCase())
+        : index.profiles.find((p) => p.id.toLowerCase() === id.toLowerCase());
 
       if (!meta) {
         throw new Error(`Capability not found: ${type} '${id}'`);
@@ -245,7 +260,7 @@ export async function main(argv = process.argv.slice(2)) {
         if (contract.companionApps && contract.companionApps.length > 0) {
           console.log('\n  Companion applications installed:');
           for (const app of contract.companionApps) {
-            console.log(`    - ${app.name}: .agent-toolkit/${app.destination}/ (run 'npx @agent-toolkit-core/cli open ${app.name}')`);
+            console.log(`    - ${app.name}: ${app.destination}/ (run 'npx @agent-toolkit-core/cli open ${app.name}')`);
           }
         }
         console.log('\nVerification: Run \'agent-toolkit doctor\' to verify integrity.');
@@ -270,6 +285,14 @@ export async function main(argv = process.argv.slice(2)) {
           console.log('  Corrupted / Modified files:');
           for (const f of result.corrupted_files) console.log(`    - ${f}`);
         }
+        if (result.shadowed_skills.length > 0) {
+          console.log('  Shadowed skills:');
+          for (const s of result.shadowed_skills) console.log(`    - ${s}`);
+        }
+        if (result.warnings.length > 0) {
+          console.log('  Warnings:');
+          for (const w of result.warnings) console.log(`    - ${w}`);
+        }
         if (result.errors.length > 0) {
           console.log('  Errors:');
           for (const e of result.errors) console.log(`    - ${e}`);
@@ -284,14 +307,14 @@ export async function main(argv = process.argv.slice(2)) {
         throw new Error("Must specify app to open: 'career' or 'visualize'. Example: agent-toolkit open career");
       }
       const normApp = appName.toLowerCase();
-      const appRelPath = path.join(args.into, '.agent-toolkit', 'apps', normApp);
+      const appRelPath = ensureSafeRelativePath(args.into, path.join('.agent-toolkit', 'apps', normApp), true);
       if (!fs.existsSync(appRelPath)) {
         throw new Error(`Companion app '${normApp}' is not installed in ${args.into}. Install it first with 'agent-toolkit install --skill ${normApp} --adapter <target>'.`);
       }
       const instance = await startCompanionServer(appRelPath, { port: args.port });
       console.log(`\nCompanion Application '${normApp}' is running at:\n  ${instance.url}`);
       console.log('Press Ctrl+C to stop the server.');
-      return new Promise(() => {}); // Keep alive until Ctrl+C
+      return new Promise(() => {});
     }
 
     default:

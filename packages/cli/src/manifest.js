@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { ensureSafeRelativePath } from './installer.js';
 
 export const MANIFEST_REL_PATH = path.join('.agent-toolkit', 'manifest.json');
 
 export function loadManifest(targetDir) {
-  const manifestPath = path.join(targetDir, MANIFEST_REL_PATH);
+  const manifestPath = ensureSafeRelativePath(targetDir, MANIFEST_REL_PATH, true);
   if (!fs.existsSync(manifestPath)) {
     return null;
   }
@@ -17,9 +18,9 @@ export function loadManifest(targetDir) {
 }
 
 export function saveManifest(targetDir, manifestData) {
-  const manifestPath = path.join(targetDir, MANIFEST_REL_PATH);
-  const dir = path.dirname(manifestPath);
-  fs.mkdirSync(dir, { recursive: true });
+  const toolkitDir = ensureSafeRelativePath(targetDir, '.agent-toolkit', true);
+  fs.mkdirSync(toolkitDir, { recursive: true });
+  const manifestPath = ensureSafeRelativePath(targetDir, MANIFEST_REL_PATH, true);
   fs.writeFileSync(manifestPath, JSON.stringify(manifestData, null, 2) + '\n', 'utf-8');
 }
 

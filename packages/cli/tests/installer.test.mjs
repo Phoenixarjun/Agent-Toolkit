@@ -110,3 +110,66 @@ test('conflict policy abort blocks unmanaged pre-existing file', () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('applyInstallation rejects invalid onConflict policy and protects modified managed files under abort and keep', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atk-test-mod-'));
+  try {
+    const unmanagedFile = path.join(tmpDir, '.claude/skills/code-review/SKILL.md');
+    fs.mkdirSync(path.dirname(unmanagedFile), { recursive: true });
+    fs.writeFileSync(unmanagedFile, '# Unmanaged\n', 'utf-8');
+
+    const contract = loadContract('skill', 'code-review', 'claude-code', false, distResourcesDir);
+    assert.throws(
+      () => applyInstallation(tmpDir, contract, { onConflict: 'rename', resourcesDir: distResourcesDir }),
+      /Unsupported conflict policy/
+    );
+    assert.equal(fs.readFileSync(unmanagedFile, 'utf-8'), '# Unmanaged\n');
+
+    applyInstallation(tmpDir, contract, { onConflict: 'replace', resourcesDir: distResourcesDir });
+    const backupEntries = fs.readdirSync(path.join(tmpDir, '.agent-toolkit', 'backups'));
+    assert.ok(backupEntries.length >= 1);
+    assert.equal(
+      fs.readdirSync(path.dirname(unmanagedFile)).some((n) => n.includes('.bak.')),
+      false
+    );
+
+    fs.writeFileSync(unmanagedFile, '# Locally Customized Managed Skill\n', 'utf-8');
+    assert.throws(
+      () => applyInstallation(tmpDir, contract, { onConflict: 'abort', resourcesDir: distResourcesDir }),
+      /conflict/i
+    );
+    assert.equal(fs.readFileSync(unmanagedFile, 'utf-8'), '# Locally Customized Managed Skill\n');
+
+    applyInstallation(tmpDir, contract, { onConflict: 'keep', resourcesDir: distResourcesDir });
+    assert.equal(fs.readFileSync(unmanagedFile, 'utf-8'), '# Locally Customized Managed Skill\n');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('applyInstallation rejects symlinked or junctioned ancestor directories outside targetDir', () => {
+  const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atk-test-sym-'));
+  const targetDir = path.join(baseDir, 'project');
+  const outsideDir = path.join(baseDir, 'outside');
+  try {
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.mkdirSync(outsideDir, { recursive: true });
+    const sentinel = path.join(outsideDir, 'SKILL.md');
+    fs.writeFileSync(sentinel, 'OUTSIDE_SENTINEL', 'utf-8');
+
+    const claudeSkills = path.join(targetDir, '.claude', 'skills');
+    fs.mkdirSync(claudeSkills, { recursive: true });
+    const linkPath = path.join(claudeSkills, 'code-review');
+    const linkType = process.platform === 'win32' ? 'junction' : 'dir';
+    fs.symlinkSync(outsideDir, linkPath, linkType);
+
+    const contract = loadContract('skill', 'code-review', 'claude-code', false, distResourcesDir);
+    assert.throws(
+      () => applyInstallation(targetDir, contract, { onConflict: 'replace', force: true, resourcesDir: distResourcesDir }),
+      /symlink|escape/i
+    );
+    assert.equal(fs.readFileSync(sentinel, 'utf-8'), 'OUTSIDE_SENTINEL');
+  } finally {
+    fs.rmSync(baseDir, { recursive: true, force: true });
+  }
+});
