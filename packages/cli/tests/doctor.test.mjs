@@ -63,3 +63,65 @@ test('doctor detects corrupted or modified file and fails', () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('doctor rejects manifest path traversal and missing sha256 entries', () => {
+  const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atk-test-doc-sec-'));
+  const targetDir = path.join(baseDir, 'project');
+  const outsideFile = path.join(baseDir, 'outside.txt');
+  try {
+    fs.mkdirSync(path.join(targetDir, '.agent-toolkit'), { recursive: true });
+    fs.writeFileSync(outsideFile, 'SECRET_OUTSIDE', 'utf-8');
+    const hash = '2b33d62b26e0c25c41aa8221e2b8868740e57f970577f809b3001616b80e1640';
+
+    fs.writeFileSync(
+      path.join(targetDir, '.agent-toolkit', 'manifest.json'),
+      JSON.stringify({
+        schema_version: '1.1.0',
+        adapter: 'claude-code',
+        files: { '../outside.txt': { sha256: hash } },
+      }),
+      'utf-8'
+    );
+    const traversalDoc = runDoctor(targetDir);
+    assert.equal(traversalDoc.status, 'FAIL');
+    assert.equal(traversalDoc.verified_files, 0);
+    assert.ok(traversalDoc.errors.length >= 1);
+
+    fs.writeFileSync(path.join(targetDir, 'file.txt'), 'hello', 'utf-8');
+    fs.writeFileSync(
+      path.join(targetDir, '.agent-toolkit', 'manifest.json'),
+      JSON.stringify({
+        schema_version: '1.1.0',
+        adapter: 'claude-code',
+        files: { 'file.txt': { sha256: '' } },
+      }),
+      'utf-8'
+    );
+    const hashlessDoc = runDoctor(targetDir);
+    assert.equal(hashlessDoc.status, 'FAIL');
+    assert.equal(hashlessDoc.verified_files, 0);
+  } finally {
+    fs.rmSync(baseDir, { recursive: true, force: true });
+  }
+});
+
+test('doctor passes with warning when managed entrypoint is customized outside markers and detects shadowed skills', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atk-test-doc-ent-'));
+  try {
+    const contract = loadContract('skill', 'code-review', 'claude-code', false, distResourcesDir);
+    applyInstallation(tmpDir, contract, { resourcesDir: distResourcesDir });
+
+    const entryPath = path.join(tmpDir, 'CLAUDE.md');
+    fs.appendFileSync(entryPath, '\n# Team Custom Notes\n', 'utf-8');
+
+    const shadowDir = path.join(tmpDir, '.agents', 'skills', 'code-review');
+    fs.mkdirSync(shadowDir, { recursive: true });
+
+    const doc = runDoctor(tmpDir, distResourcesDir);
+    assert.equal(doc.status, 'PASS');
+    assert.ok(doc.warnings.some((w) => w.includes('CLAUDE.md')));
+    assert.ok(doc.shadowed_skills.some((s) => s.includes('code-review')));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

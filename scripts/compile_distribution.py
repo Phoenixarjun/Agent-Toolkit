@@ -298,10 +298,19 @@ def compile_distribution(output_dir: Path, version: str = "0.1.0") -> Dict[str, 
                 dest_sub = output_dir / d
                 shutil.copytree(src_sub, dest_sub)
 
-        for f in ["package.json", "README.md"]:
-            src_f = cli_src_dir / f
-            if src_f.exists():
-                shutil.copy2(src_f, output_dir / f)
+        pkg_src = cli_src_dir / "package.json"
+        if pkg_src.exists():
+            pkg_data = json.loads(pkg_src.read_text(encoding="utf-8"))
+            pkg_data["version"] = version
+            if isinstance(pkg_data.get("bin"), dict) and "agent-toolkit" in pkg_data["bin"]:
+                pkg_data["bin"]["agent-toolkit"] = "bin/agent-toolkit.js"
+            with (output_dir / "package.json").open("w", encoding="utf-8") as h:
+                json.dump(pkg_data, h, indent=2)
+                h.write("\n")
+
+        readme_src = cli_src_dir / "README.md"
+        if readme_src.exists():
+            shutil.copy2(readme_src, output_dir / "README.md")
 
     # Copy LICENSE
     license_src = ROOT / "LICENSE"

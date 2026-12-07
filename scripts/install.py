@@ -548,14 +548,18 @@ def serialize_specialist_agent(adapter_spec: AdapterSpec, agent_artifact: Resolv
     ag_id = agent_artifact.id
 
     if adapter_spec.name == "cursor":
-        # Cursor rule mdc format
+        body = agent_content
+        if body.startswith("---\n"):
+            end_fm = body.find("\n---\n", 4)
+            if end_fm != -1:
+                body = body[end_fm + 5:].lstrip("\r\n")
         mdc_content = (
             "---\n"
             f"description: Specialist Agent Role: {ag_id}\n"
             "globs: *\n"
             "alwaysApply: false\n"
             "---\n\n"
-            + agent_content
+            + body
         )
         dest_rel = f"{adapter_spec.agent_root}/{ag_id}.mdc"
         return PlanFile(rel_destination=dest_rel, source_path=None, content=mdc_content, is_adapter_specific=True)
@@ -688,23 +692,39 @@ def build_installation_plan(
     if not target_pref_file.exists():
         plan.files.append(PlanFile(rel_destination=pref_dest, source_path=pref_source))
 
-    # Ensure validate_code_exploration.py is present in .agent-toolkit/scripts/ if code-explore is installed
-    if any(a.id == "code-explore" for a in artifacts):
-        val_source = "scripts/validate_code_exploration.py"
-        if (ROOT / val_source).exists():
-            plan.files.append(PlanFile(rel_destination=f".agent-toolkit/{val_source}", source_path=val_source))
-
-    # Ensure validate_code_implementation.py is present in .agent-toolkit/scripts/ if code is installed
-    if any(a.id == "code" for a in artifacts):
-        val_source = "scripts/validate_code_implementation.py"
-        if (ROOT / val_source).exists():
-            plan.files.append(PlanFile(rel_destination=f".agent-toolkit/{val_source}", source_path=val_source))
-
-    # Ensure plan_store.py is present in .agent-toolkit/scripts/career/ if career is installed
-    if any(a.id == "career" for a in artifacts):
-        cs_source = "scripts/career/plan_store.py"
-        if (ROOT / cs_source).exists():
-            plan.files.append(PlanFile(rel_destination=f".agent-toolkit/{cs_source}", source_path=cs_source))
+    # Ensure required runtime helper scripts & fixtures are present for installed skills
+    skill_runtime_assets = {
+        "code-explore": ["scripts/validate_code_exploration.py"],
+        "code": ["scripts/validate_code_implementation.py"],
+        "career": ["scripts/career/plan_store.py"],
+        "security-audit": [
+            "scripts/validate_security_audit.py",
+            "evals/security-audit/fixtures/SECURITY-AUDIT-DATA.example.json",
+        ],
+        "app-check": [
+            "scripts/validate_app_check.py",
+            "templates/documents/APP-HEALTH-REPORT.md",
+        ],
+        "research": [
+            "scripts/validate_research.py",
+            "scripts/render_research.py",
+            "templates/documents/RESEARCH-REPORT.html",
+        ],
+        "intent-capture": [
+            "scripts/new_intent.py",
+            "scripts/validate_intent.py",
+            "templates/documents/CHANGE-INTENT.md",
+        ],
+    }
+    planned_dests = {pf.rel_destination for pf in plan.files}
+    installed_artifact_ids = {a.id for a in artifacts}
+    for req_skill, rel_assets in skill_runtime_assets.items():
+        if req_skill in installed_artifact_ids:
+            for asset_rel in rel_assets:
+                dest_rel = f".agent-toolkit/{asset_rel}"
+                if dest_rel not in planned_dests and (ROOT / asset_rel).exists():
+                    plan.files.append(PlanFile(rel_destination=dest_rel, source_path=asset_rel))
+                    planned_dests.add(dest_rel)
 
     # 2. Specialist Agents Native Serialization
     agents = [a for a in artifacts if a.group == "agents"]
@@ -820,43 +840,52 @@ def build_installation_plan(
                                 )
                                 content_modified = True
 
-                        # Trusted Resource Resolution for installed skills:
-                        # Workflows, templates, and knowledge installed under .agent-toolkit/
-                        # must be unambiguously resolved to .agent-toolkit/ so the agent never
-                        # resolves an unmanaged or attacker-controlled file in the target repository.
                         installed_workflows = [a for a in artifacts if a.group == "workflows"]
                         for wf in installed_workflows:
-                            canon_wf = wf.canonical_path
-                            rel_wf = f"../../{wf.canonical_path}"
                             trusted_wf = f".agent-toolkit/{wf.canonical_path}"
-                            if canon_wf in skill_content:
-                                skill_content = skill_content.replace(canon_wf, trusted_wf)
-                                content_modified = True
-                            if rel_wf in skill_content:
-                                skill_content = skill_content.replace(rel_wf, trusted_wf)
-                                content_modified = True
-                            flat_canon_wf = f"workflows/{wf.id}/WORKFLOW.md"
-                            if flat_canon_wf in skill_content:
-                                skill_content = skill_content.replace(flat_canon_wf, trusted_wf)
-                                content_modified = True
-                            flat_rel_wf = f"../../workflows/{wf.id}/WORKFLOW.md"
-                            if flat_rel_wf in skill_content:
-                                skill_content = skill_content.replace(flat_rel_wf, trusted_wf)
+                            for raw_wf in dict.fromkeys([wf.canonical_path, f"workflows/{wf.id}/WORKFLOW.md"]):
+                                pattern = re.compile(r"(?<!\.agent-toolkit/)(?:\.\./\.\./)?" + re.escape(raw_wf))
+                                updated_content = pattern.sub(trusted_wf, skill_content)
+                                if updated_content != skill_content:
+                                    skill_content = updated_content
+                                    content_modified = True
+
+                        installed_script_rels = [
+                            pf.source_path
+                            for pf in plan.files
+                            if pf.source_path and (pf.source_path.startswith("scripts/") or pf.source_path.startswith("evals/"))
+                        ]
+                        for raw_asset in dict.fromkeys(installed_script_rels):
+                            trusted_asset = f".agent-toolkit/{raw_asset}"
+                            asset_pattern = re.compile(r"(?<!\.agent-toolkit/)(?:\.\./\.\./)?" + re.escape(raw_asset))
+                            updated_content = asset_pattern.sub(trusted_asset, skill_content)
+                            if updated_content != skill_content:
+                                skill_content = updated_content
                                 content_modified = True
 
-                        # For security-audit specifically, ensure knowledge and template paths resolve to trusted .agent-toolkit/
                         if sk.id == "security-audit":
-                            if "templates/documents/SECURITY-AUDIT-REPORT.md" in skill_content:
-                                skill_content = skill_content.replace(
-                                    "templates/documents/SECURITY-AUDIT-REPORT.md",
-                                    ".agent-toolkit/templates/documents/SECURITY-AUDIT-REPORT.md",
-                                )
+                            for raw_path, trusted_path in [
+                                ("templates/documents/SECURITY-AUDIT-REPORT.md", ".agent-toolkit/templates/documents/SECURITY-AUDIT-REPORT.md"),
+                                ("knowledge/security/", ".agent-toolkit/knowledge/security/"),
+                            ]:
+                                pat = re.compile(r"(?<!\.agent-toolkit/)" + re.escape(raw_path))
+                                updated_content = pat.sub(trusted_path, skill_content)
+                                if updated_content != skill_content:
+                                    skill_content = updated_content
+                                    content_modified = True
+
+                        if sk.id == "app-check":
+                            pat = re.compile(r"(?<!\.agent-toolkit/)templates/APP-HEALTH-REPORT\.md")
+                            updated_content = pat.sub(".agent-toolkit/templates/documents/APP-HEALTH-REPORT.md", skill_content)
+                            if updated_content != skill_content:
+                                skill_content = updated_content
                                 content_modified = True
-                            if "knowledge/security/" in skill_content:
-                                skill_content = skill_content.replace(
-                                    "knowledge/security/",
-                                    ".agent-toolkit/knowledge/security/",
-                                )
+
+                        if sk.id == "visualize":
+                            pat = re.compile(r"(?<!\.agent-toolkit/)web-app/visualize/")
+                            updated_content = pat.sub(".agent-toolkit/apps/visualize/", skill_content)
+                            if updated_content != skill_content:
+                                skill_content = updated_content
                                 content_modified = True
 
                         if content_modified:
@@ -1035,17 +1064,41 @@ def apply_installation_plan(plan: InstallationPlan, force: bool = False) -> Dict
     target_dir.mkdir(parents=True, exist_ok=True)
 
     manifest_path = target_dir / ".agent-toolkit" / "manifest.json"
+    existing_manifest: Dict[str, Any] = {}
+    if manifest_path.exists() and not is_symlink_or_junction(manifest_path):
+        try:
+            loaded_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if isinstance(loaded_manifest, dict):
+                existing_manifest = loaded_manifest
+        except Exception:
+            existing_manifest = {}
+
+    merged_artifacts = list(existing_manifest.get("artifacts", [])) if isinstance(existing_manifest.get("artifacts"), list) else []
+    seen_art_keys = {
+        (a.get("group"), a.get("id"))
+        for a in merged_artifacts
+        if isinstance(a, dict)
+    }
+    for a in plan.artifacts:
+        if (a.group, a.id) not in seen_art_keys:
+            merged_artifacts.append({"group": a.group, "id": a.id, "version": a.version})
+            seen_art_keys.add((a.group, a.id))
+
+    existing_tracked_files = existing_manifest.get("files", {}) if isinstance(existing_manifest.get("files"), dict) else {}
+    existing_backups = existing_manifest.get("backups", []) if isinstance(existing_manifest.get("backups"), list) else []
+    existing_aliases = existing_manifest.get("aliases", {}) if isinstance(existing_manifest.get("aliases"), dict) else {}
+
     manifest_data: Dict[str, Any] = {
         "schema_version": "1.1.0",
         "installed_at": datetime.now(timezone.utc).isoformat(),
         "adapter": plan.adapter,
-        "profile": plan.profile_id,
-        "skill": plan.skill_id,
-        "artifacts": [{"group": a.group, "id": a.id, "version": a.version} for a in plan.artifacts],
-        "aliases": plan.aliases,
+        "profile": plan.profile_id if plan.profile_id is not None else existing_manifest.get("profile"),
+        "skill": plan.skill_id if plan.skill_id is not None else existing_manifest.get("skill"),
+        "artifacts": merged_artifacts,
+        "aliases": {**existing_aliases, **plan.aliases},
         "conflict_policy": effective_conflict_policy,
-        "files": {},
-        "backups": [],
+        "files": dict(existing_tracked_files),
+        "backups": list(existing_backups),
     }
 
     # Backup preparation for REPLACE policy
@@ -1231,19 +1284,24 @@ def run_doctor(target_dir: Path) -> Dict[str, Any]:
             continue
 
         expected_hash = meta.get("sha256")
-        if expected_hash:
-            actual_hash = sha256_file(file_path)
-            if actual_hash != expected_hash:
-                # If it's the managed entrypoint, check if managed block is still intact
-                if entrypoint_file and (rel_path == entrypoint_file or rel_path in ("CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", ".github/copilot-instructions.md")):
-                    content = file_path.read_text(encoding="utf-8")
-                    if MANAGED_START_MARKER in content and MANAGED_END_MARKER in content:
-                        report["warnings"].append(f"Managed entrypoint {rel_path} was customized by user (managed block intact).")
-                        report["verified_files"] += 1
-                        continue
-                report["corrupted_files"].append(f"{rel_path} (expected {expected_hash[:8]}, got {actual_hash[:8]})")
-                report["status"] = "FAIL"
-                continue
+        if not isinstance(expected_hash, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", expected_hash):
+            report["corrupted_files"].append(f"{rel_path} (missing or invalid sha256 digest)")
+            report["errors"].append(f"Manifest entry '{rel_path}' is missing a valid sha256 digest")
+            report["status"] = "FAIL"
+            continue
+        actual_hash = sha256_file(file_path)
+        if actual_hash != expected_hash.lower():
+            if entrypoint_file and (rel_path == entrypoint_file or rel_path in ("CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", ".github/copilot-instructions.md")):
+                content = file_path.read_text(encoding="utf-8")
+                start_idx = content.find(MANAGED_START_MARKER)
+                end_idx = content.find(MANAGED_END_MARKER)
+                if start_idx != -1 and end_idx != -1 and start_idx < end_idx:
+                    report["warnings"].append(f"Managed entrypoint {rel_path} was customized by user (managed block intact).")
+                    report["verified_files"] += 1
+                    continue
+            report["corrupted_files"].append(f"{rel_path} (expected {expected_hash[:8]}, got {actual_hash[:8]})")
+            report["status"] = "FAIL"
+            continue
 
         report["verified_files"] += 1
 

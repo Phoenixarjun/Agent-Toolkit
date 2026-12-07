@@ -44,6 +44,25 @@ test('startCompanionServer serves index.html and static files on loopback', asyn
     // Test GET path traversal attempt is blocked
     const escapeRes = await fetchUrl('http://127.0.0.1:4188/..%2f..%2fpackage.json');
     assert.ok(escapeRes.statusCode === 403 || escapeRes.statusCode === 404);
+
+    const malformedRes = await fetchUrl('http://127.0.0.1:4188/%ZZ');
+    assert.equal(malformedRes.statusCode, 400);
+
+    const badHostRes = await new Promise((resolve, reject) => {
+      const req = http.request(
+        { host: '127.0.0.1', port: 4188, path: '/', headers: { Host: 'evil.example:4188' } },
+        (res) => {
+          res.resume();
+          res.on('end', () => resolve({ statusCode: res.statusCode }));
+        }
+      );
+      req.on('error', reject);
+      req.end();
+    });
+    assert.equal(badHostRes.statusCode, 403);
+
+    const aliveRes = await fetchUrl(instance.url);
+    assert.equal(aliveRes.statusCode, 200);
   } finally {
     await instance.close();
   }
