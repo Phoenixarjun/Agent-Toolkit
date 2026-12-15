@@ -1,0 +1,27 @@
+# Interaction and motion — reason from state, not effects
+
+Load for meaningful behavior/animation decisions. Use existing `interaction-and-motion.md` for fundamentals and `accessibility-and-usability.md` for baseline. Inspiration: Dan Saffer's trigger/rule/feedback/loop framework (not reproduced book text), Apple motion guidance and web interaction patterns.
+
+## Decision loop
+1. **User job and state:** identify what the action must accomplish; separate actual domain state from its visual presentation. Model legal transitions (idle, pending, success, error, canceled as applicable), source of truth, focus, concurrent intent, recovery and repeated clicks. A copied state is confirmed only after successful clipboard action; a network result is not true until the relevant state contract says so. Optimistic changes need rollback/reconciliation. Never invent metrics or simulate success as live.
+2. **Purpose and necessity:** choose feedback, orientation, continuity, understanding, direct manipulation or approved brand expression. If nothing is lost by removing motion, use instant change or static cue. Motion level zero does not remove state feedback. A microinteraction is a small behavior, not necessarily an animation.
+3. **Pattern and mechanism:** retrieve `motion-pattern-index.md`, relevant family only. Compare an instant or simpler alternative. Match frequency, distance, uncertainty, input and interruption. Set a motion grammar (duration/easing/scale roles and property owner). Common starting estimates: 80–160 ms for tiny feedback, 150–300 ms for many short component transitions, 250–500 ms for larger orientation changes. These are design hypotheses, not standards; reduce duration for repeat tasks or direct manipulation. Entrance ease-out, exit ease-in, symmetric ease-in-out or spring when physical continuity genuinely matters. Linear progress for actual measurements, not fake completion. Real drag follows pointer; avoid lag. Distinguish time-based triggers and progress-linked state.
+4. **Coordinate:** stable geometry, content availability, semantic order, focus and transitions across region IDs; ask Layout for revised bounds if needed. Visual Craft sets stable visual states; Motion controls temporal interpolation. For cinematic beats, Motion maps approved scene anchors to explicit progress/selection without redefining evidence or framing. One owner per animated property and one authoritative state per control.
+5. **Challenge and fallback:** test same experience without movement, slow network, fast repeat, reversed direction, mid-flight interruption, canceled navigation, remount, viewport resize and keyboard/touch. No scroll hijacking, forced waiting, hover-only facts or drag-only essential action. Preserve non-motion semantic cues; respond to preference changes at runtime when relevant. See `motion-engineering.md` for implementation checks.
+6. **Verify:** baseline vs actual interaction recording/trace, not a static screenshot alone. Test visible state, keyboard/focus, accessible status, final state, timing, scroll restoration, layout shift, device performance and failure fallback. Aesthetic feedback is a hypothesis. If no runtime, report unverified behavior; no fabricated FPS or animation result.
+
+## Applied selection examples
+| Context | Decision | Why not the fashionable alternative | Test |
+| --- | --- | --- | --- |
+| Repeated save operation | Pending indicator + truthful completion and retry, minimal visual shift | Success confetti or fixed delay obstructs repeat task | Network error/retry/repeated clicks and focus |
+| Expand evidence on demand | Native disclosure, brief optional height/opacity motion, focus retained | Whole-page scroll choreography hides content | Keyboard, long content, reverse during transition |
+| Compare mechanism over several states | Persistent anchor + direct step controls; optional reversible progress mapping | Long scroll-only reveal blocks random access | Deep-link, backscroll, reduced motion, static steps |
+| High-frequency alert list | Stable list, new status cue and accessible announcement strategy | Continuous motion destroys scanning | Live update focus, pause where needed, no stale values |
+| User asks for expressive brand entrance | Bounded signature reveal of nonessential decoration; content available instantly | Full preloader blocks first action | Load failure, reduced motion, time to task |
+
+## Handoff and cost
+Record for each interaction: region/action ID, event/state, truth source, pattern ID, purpose, initial/target states, timing/easing or progress, interrupt/cancel, focus/announcement, layout constraint, narrow/reduced/static behavior, mechanism/dependency, verification. No motion plan can add features or rewrite product logic. Explicitly return `NONE` when appropriate; no fixed pattern quota. Experiments use the same real state/constraints across candidates; compare task response as well as appearance.
+
+## Recovery across actions
+
+When an operation outlives its screen, distinguish pending, confirmed, failed and unknown outcomes. After a timeout, reconcile with the authoritative state before offering a retry that might repeat a purchase. For partial completion keep item outcomes visible and retry only known eligible failures. On an authorization change, stop new actions and clear inaccessible content. Exercise navigation away and back, duplicate input and late responses. Confirm preserved safe input, focus, announcement and completion against the product contract.

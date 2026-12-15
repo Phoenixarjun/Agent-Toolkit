@@ -179,6 +179,9 @@ def build_canonical_plan(
     if (ROOT / pref_source).exists():
         plan.files.append(PlanFile(rel_destination=pref_dest, source_path=pref_source))
 
+    if any(a.id == "ui-ux-design" for a in artifacts):
+        plan.files.append(PlanFile(rel_destination=".agent-toolkit/scripts/ui_probe.py", source_path="scripts/ui_probe.py"))
+
     if any(a.id == "code-explore" for a in artifacts):
         val_source = "scripts/validate_code_exploration.py"
         if (ROOT / val_source).exists():

@@ -1,48 +1,37 @@
 import json
 import os
-import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+from scripts import compile_distribution, install
 
-import install
-import compile_distribution
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class NpmParityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.dist_dir = ROOT / "dist" / "npm" / "cli"
-        if not (cls.dist_dir / "resources" / "distribution-index.json").exists():
+        cls.dist_dir = Path(os.environ.get("AGENT_TOOLKIT_TEST_DIST", ROOT / "dist" / "npm" / "cli"))
+        if not cls.dist_dir.exists():
             compile_distribution.compile_distribution(cls.dist_dir)
         with open(cls.dist_dir / "resources" / "distribution-index.json", "r", encoding="utf-8") as f:
             cls.index = json.load(f)
 
-    def test_complete_parity_168_combinations(self):
-        """
-        Verify that all 24 installable capabilities (16 skills + 8 profiles)
-        across all 7 assistant adapters (168 base combinations) produce 100% identical
-        resolved artifacts, destination paths, content hashes, and entrypoint blocks
-        between the Python installation engine and the compiled Node.js contracts.
-        """
+    def test_complete_parity_175_combinations(self):
         skills = [s["id"] for s in self.index["skills"]]
         profiles = [p["id"] for p in self.index["profiles"]]
         adapters = [a["name"] for a in self.index["adapters"]]
 
-        self.assertEqual(len(skills), 16)
+        self.assertEqual(len(skills), 17)
         self.assertEqual(len(profiles), 8)
         self.assertEqual(len(adapters), 7)
 
         total_tested = 0
-        dummy_target = Path("/tmp/dummy") if os.name != "nt" else Path("C:/dummy")
+        dummy_target = self.dist_dir / "planning-target"
 
         for adapter in adapters:
-            # Test all 16 skills
             for sk_id in skills:
                 py_plan = install.build_installation_plan(dummy_target, adapter=adapter, skill_id=sk_id)
                 contract_rel = self.index["contractsIndex"].get(f"skill:{sk_id}:{adapter}:default")
@@ -84,7 +73,7 @@ class NpmParityTests(unittest.TestCase):
 
                 total_tested += 1
 
-        self.assertEqual(total_tested, 168)
+        self.assertEqual(total_tested, 175)
         print(f"\n[PARITY] Successfully validated all {total_tested} base capability/adapter combinations!")
 
     def test_applied_installation_and_cross_doctor_interoperability(self):
@@ -100,9 +89,9 @@ class NpmParityTests(unittest.TestCase):
             ("profile", "software-engineering", "claude-code"),
             ("profile", "career", "claude-code"),
             ("profile", "ui-ux", "cursor"),
+            ("profile", "ui-ux", "codex"),
+            ("skill", "web-3d-engineering", "codex"),
         ]
-
-        cli_js = self.dist_dir / "src" / "cli.js"
 
         for cap_type, cap_id, adapter in scenarios:
             with tempfile.TemporaryDirectory() as td:

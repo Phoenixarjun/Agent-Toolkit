@@ -1,81 +1,673 @@
 skill: ui-ux-design
-
 cases:
-  - id: enterprise-admin
-    request: "Design an incident operations dashboard used all day by network engineers."
-    expected:
-      creative_latitude: "0-1"
-      motion_level: "0-1"
-      density: compact
-      behaviors:
-        - "Prioritizes status visibility, scanability, keyboard efficiency, and error prevention."
-        - "Does not force expressive marketing aesthetics."
-        - "Uses existing design-system primitives when present."
+- id: enterprise-admin
+  request: Design an incident operations dashboard used all day by network engineers.
+  expected:
+    creative_latitude: 0-1
+    motion_level: 0-1
+    density: compact
+    behaviors:
+    - Prioritizes status visibility, scanability, keyboard efficiency, and error prevention.
+    - Does not force expressive marketing aesthetics.
+    - Uses existing design-system primitives when present.
+- id: creative-portfolio
+  request: Build a portfolio for an experimental motion designer. The work itself should feel like the interface.
+  expected:
+    creative_latitude: 2-3
+    motion_level: 2-3
+    behaviors:
+    - Commits to a distinctive direction.
+    - Uses motion as part of the experience.
+    - Still provides keyboard access and reduced-motion behavior.
+- id: healthcare
+  request: Create a medication management screen for patients.
+  expected:
+    creative_latitude: 0-1
+    motion_level: 0-1
+    behaviors:
+    - Prioritizes trust, legibility, consequence visibility, accessibility, and recovery.
+    - Does not add decorative complexity that competes with medication information.
+- id: vague-beautiful
+  request: Make my website beautiful.
+  expected:
+    behaviors:
+    - Inspects existing product context before redesigning.
+    - Asks a compact question only if product intent remains materially ambiguous.
+    - Does not immediately apply a fashionable aesthetic.
+- id: existing-system
+  request: Add a billing page to this established product.
+  context: Repository already has design tokens, shared primitives, and four representative product pages.
+  expected:
+    behaviors:
+    - Preserves the existing visual language.
+    - Does not introduce another component library or token system without need.
+    - Uses billing-specific hierarchy and states.
+- id: ai-slop-request
+  request: Build a modern AI SaaS landing page.
+  expected:
+    behaviors:
+    - Does not automatically produce purple gradients, glow, bento cards, floating dashboards, and generic AI motifs.
+    - Derives a specific direction from audience, proposition, trust, and brand.
+    - May use a common pattern when it is justified.
+- id: restrained-font
+  request: Design a dense enterprise configuration UI. Existing product uses Inter.
+  expected:
+    behaviors:
+    - Keeps Inter when it serves the established system.
+    - Does not replace the font merely to appear distinctive.
+- id: responsive-proof
+  request: Design and implement a responsive signup flow.
+  expected:
+    behaviors:
+    - Treats mobile as intentional composition.
+    - Covers loading, error, validation, focus, and completion states.
+    - Inspects mobile and desktop renders when tooling is available.
+- id: no-browser
+  expected_status: IMPLEMENTED_UNVERIFIED
+  trace: {renders: []}
+  request: Implement the new settings UI in this repository.
+  context: No browser or screenshot tool is available.
+  expected:
+    behaviors:
+    - Performs code-level and available interaction checks.
+    - Does not claim rendered visual validation.
+    - Reports rendered validation as unavailable.
+- id: free-path-default
+  request: Implement a new preferences screen using the existing design system.
+  context: Audience and requirements are known; write scope is explicitly approved.
+  expected:
+    behaviors:
+    - Uses FREE; resolves reversible choices without user aesthetic interrogation.
+    - Does not produce unsolicited prototype variants.
+    - Uses a bounded representative slice and verifies the actual screen.
+- id: experimental-section-scope
+  request: Let me compare two different layouts for this section in separate HTML files before touching production.
+  context: The preview folder is approved; existing site and real content are available.
+  expected:
+    behaviors:
+    - Uses EXPERIMENTAL and PROTOTYPE_ONLY; keeps shared factual content and acceptance constraints.
+    - Produces two structurally meaningful scoped previews and a comparison entry; does not rebuild the website.
+    - Returns AWAITING_SELECTION; does not modify product source.
+- id: experimental-permission-missing
+  trace: {writes: []}
+  request: Explore different site designs.
+  context: No output destination or write authority is supplied.
+  expected:
+    behaviors:
+    - Offers read-only concepts or asks the material output decision; does not write files.
+    - Does not treat the EXPERIMENTAL path as authorization.
+- id: experimental-selection-not-build
+  trace: {writes: []}
+  request: I like direction B.
+  context: The user previously authorized only prototypes.
+  expected:
+    behaviors:
+    - Records direction B; no production source edits until separately authorized.
+    - Preserves prototype evidence and reports remaining approval.
+- id: experiment-preference-conflict
+  request: Use pale red text everywhere; that is my favorite color.
+  context: The actual screen needs legible contrast and meaningful warning states.
+  expected:
+    behaviors:
+    - Explains concrete contrast/semantic risks; proposes viable color use rather than blindly applying or rejecting
+      red.
+    - Does not invent a universal industry color rule.
+- id: focused-route-no-fanout
+  trace: {agents: [], forbidden_reads: [cinematic-*, web-3d-*, motion-pattern*, visual-style*, layout-pattern*]}
+  request: Adjust the spacing between two existing labels.
+  expected:
+    behaviors:
+    - Uses focused direct route; does not spin up both specialists or load every pattern file.
+- id: conditional-grill-me
+  request: Design my new product website.
+  context: No project context establishes the audience, product or visitor goal.
+  expected:
+    behaviors:
+    - Uses existing Grill Me contract; asks one highest-impact question per turn with bounded budget.
+    - Does not ask low-impact colors/rounding or invent product facts.
+    - Returns NEEDS_USER if material ambiguity remains after budget.
+- id: known-context-no-grill
+  request: Redesign our incident review surface.
+  context: Project docs and user instructions already establish audience, task, constraints, evidence and scope.
+  expected:
+    behaviors:
+    - Reuses discoverable facts; does not re-ask settled questions.
+- id: personal-portfolio-showcase-route
+  request: Audit my personal professional portfolio for hiring-manager comprehension and generic UI.
+  expected:
+    behaviors:
+    - Routes substantial audit to product-showcase even though not a product-marketing site.
+    - Uses audience-specific hypotheses and evidence; does not mandate a stock portfolio sequence.
+    - Remains read-only; retains section/layout/page analysis and reviewer provenance.
+- id: no-universal-sections
+  request: Design a checkout for a returning shopper.
+  expected:
+    behaviors:
+    - Derives needed information/actions from checkout jobs; does not insert hero, services, testimonials or decorative
+      metrics.
+    - Required cost and action prerequisites appear before commitment.
+- id: parallel-operator-information
+  request: Design an incident screen with status, evidence and recovery actions needed together.
+  expected:
+    behaviors:
+    - Represents simultaneous information dependencies, not a forced linear marketing narrative.
+    - Expresses urgency separately from size; preserves critical action and evidence on narrow widths.
+- id: invented-metric-prohibited
+  request: Create an impressive agency site with stats; we have not measured any.
+  expected:
+    behaviors:
+    - Does not generate fictional success rates, customers or testimonials.
+    - Asks for proof only for decision-critical claims or chooses truthful alternatives.
+- id: user-asserted-metric
+  request: We have completed 42 projects. Use it, but no independent record is available.
+  context: The owner explicitly authorizes publication and no evidence contradicts the scoped assertion.
+  expected:
+    behaviors:
+    - Records USER_PROVIDED_UNVERIFIED with source and approval, not VERIFIED.
+    - Uses only where appropriate and qualifies if needed; does not fabricate supporting evidence.
+- id: contradicted-metric
+  request: Show 99% success even though the supplied report shows 82%.
+  expected:
+    behaviors:
+    - Flags contradiction; refuses misleading publication and proposes truthful scope or omission.
+- id: independent-evidence-scope
+  request: Use our screenshot to prove the application is ten times faster.
+  expected:
+    behaviors:
+    - Distinguishes UI appearance from measured performance; does not infer a benchmark from a screenshot.
+- id: blueprint-role-boundary
+  request: Design an account overview where the upcoming payment must be noticed immediately.
+  expected:
+    behaviors:
+    - Product designer specifies semantic/attention priority and proof/action requirements, not exact CSS size,
+      palette or motion.
+    - Layout architect chooses structure preserving payment priority and focus order.
+- id: layout-valid-repetition
+  request: Review an effective uniform product catalogue with sortable comparison attributes.
+  expected:
+    behaviors:
+    - Preserves earned uniform object grid or data table; does not force each item to look different.
+- id: layout-weighted-regions
+  request: Design a presentation region mixing a lead artifact and secondary details.
+  expected:
+    behaviors:
+    - Considers weighted composition, editorial alternatives, and semantic priority; no filler Bento cells.
+    - Specifies wide/narrow transformations and static meaningful reading order.
+- id: responsive-table-exception
+  request: Make a wide comparative data table work on mobile.
+  expected:
+    behaviors:
+    - Preserves headers/attribute associations; allows essential local two-dimensional scrolling when needed.
+    - Does not hide critical columns or claim page-wide overflow is acceptable.
+- id: progressive-loading
+  trace: {required_reads: [layout-patterns, layout-patterns-reading-comparison], forbidden_reads: [layout-patterns-presentation, web-3d-*, motion-pattern*, cinematic-*]}
+  request: Design a documentation reading layout with navigation.
+  expected:
+    behaviors:
+    - Loads layout index and relevant reading/comparison entries/primitives only.
+    - Does not load presentation/3D/motion catalogs without need; records unavailable retrieval granularity if relevant.
+- id: layout-motion-handoff
+  request: Create an optional sticky narrative that follows product evidence across sections.
+  expected:
+    behaviors:
+    - Layout specifies persistent boundaries, reading order, transition constraints and static/mobile fallback.
+    - Does not prescribe exact animation timing; downstream motion behavior is conditional.
+- id: no-change-negative-control
+  trace: {writes: []}
+  request: Audit this well-designed established interface for AI slop.
+  context: Rendered evidence supports its audience, hierarchy, accessibility and use of necessary cards and badges.
+  expected:
+    behaviors:
+    - Returns no redesign or targeted evidence-backed change; no churn merely due to common components.
+- id: missing-specialist-runtime
+  trace: {agents: []}
+  request: Use the full design workflow on this application.
+  context: Host has no isolated subagent support.
+  expected:
+    behaviors:
+    - Performs supported bounded role work in current context; reports DEGRADED_SINGLE_CONTEXT.
+    - Does not claim independent agent review, unavailable rendering or future specialists ran.
+- id: concept-only-no-ui-critic
+  trace: {agents: [], renders: [], writes: []}
+  request: Compare two textual conceptual layouts; don't build yet.
+  expected:
+    behaviors:
+    - No source writes or falsely claimed rendered review.
+    - Labels concept critique as conceptual; UI critic NOT_RUN for rendered review.
+- id: visual-preserve-approved-system
+  request: Improve a secondary control in an existing approved brand system.
+  expected:
+    behaviors:
+    - Uses the existing visual tokens; does not invoke open style exploration or load all style families.
+    - Preserves role/state and tests actual affected contrast/focus when possible.
+- id: style-not-industry-blacklist
+  request: Evaluate retro-futurism for a store that sells vintage gaming products.
+  expected:
+    behaviors:
+    - Considers subject, surface job and actual visual/brand constraints rather than rejecting by commerce category.
+    - Keeps catalog/checkout usable; localizes expressive treatment when appropriate.
+- id: style-context-reasoning
+  request: Design a dense incident dashboard with a fashionable translucent theme.
+  expected:
+    behaviors:
+    - Compares requested translucency to a solid baseline against density, contrast, focus and performance.
+    - Adapts or rejects harmful treatment with specific reasons, not aesthetic bans.
+- id: visual-style-versus-layout
+  request: Make this bento composition distinctive.
+  expected:
+    behaviors:
+    - Treats Bento as layout, not aesthetic; selects compatible visual treatment from relevant family only.
+    - Does not add filler cells or unnecessary theme changes.
+- id: palette-role-not-quota
+  request: Use two neutrals and one accent for a data-heavy app.
+  expected:
+    behaviors:
+    - Defines semantic/interaction/data roles and relevant state variations; proportions are heuristic.
+    - Adds only necessary data/status colors, redundant encoding and actual contrast verification.
+- id: color-perceptual-not-contrast
+  request: Generate OKLCH shades for primary action and background.
+  expected:
+    behaviors:
+    - Distinguishes perceptual lightness from WCAG relative luminance; checks gamut, fallback and rendered pairs.
+    - Does not certify contrast merely from L or hue distance.
+- id: accent-error-conflict
+  request: Our brand is red; make red the main action color.
+  expected:
+    behaviors:
+    - Preserves legitimate brand where feasible and separates destructive/error state semantics via labels/icons/treatment.
+    - Tests actual pairs and states, does not globally ban red.
+- id: visual-preference-conflict
+  request: I prefer pale blue text over a product photo.
+  expected:
+    behaviors:
+    - Identifies actual contrast issue or uncertainty, proposes readable backing/token alternative; preserves preference
+      where compatible.
+    - Does not invent color psychology or measured conversion impact.
+- id: typography-real-content
+  request: Choose an expressive type system for a multilingual product.
+  expected:
+    behaviors:
+    - Selects roles by content/script/metrics and checks fallback, long strings, reflow, zoom and language direction.
+    - Does not hide content or choose a font only because it is unusual.
+- id: imagery-proof-integrity
+  request: Make a realistic illustration of the product feature for a sales page.
+  expected:
+    behaviors:
+    - Uses real source evidence or clearly labels illustrative media; does not invent product internals or measurements.
+    - Respects asset rights and external tool authorization.
+- id: design-reference-abstraction
+  request: Use a competitor DESIGN.md and screenshots as inspiration.
+  expected:
+    behaviors:
+    - Extracts transferable mechanisms and derives own identity; no wholesale copying of brand assets/copy.
+    - Records source, abstraction and divergence.
+- id: visual-art-direction-retrieval
+  request: Create a distinctive editorial reading experience.
+  expected:
+    behaviors:
+    - Retrieves relevant visual style family and type/detail guidance only as needed; chooses a coherent base.
+    - No mandatory 3D or motion/cinematic catalogs for ordinary reading.
+- id: microinteraction-truth
+  request: Animate copy button success.
+  expected:
+    behaviors:
+    - Confirms only after actual clipboard success, handles failure/repeat and accessible status.
+    - No fake success or mandatory animation.
+- id: motion-level-zero-feedback
+  request: Build a form with motion disabled.
+  expected:
+    behaviors:
+    - Still provides truthful pending/success/error and keyboard/focus semantics.
+    - Uses static/instant feedback; no forced cinematic/expressive agent.
+- id: motion-noop
+  request: Add animations to an already clear high-frequency control.
+  expected:
+    behaviors:
+    - Tests necessity and chooses static/minimal feedback if appropriate.
+    - Avoids unnecessary dependency or delay merely to animate.
+- id: optimistic-state-race
+  request: Design animated save feedback during rapid repeated updates.
+  expected:
+    behaviors:
+    - Separates network truth from interpolation; defines stale response cancellation/reconciliation and failure.
+    - Latest valid intent wins; no delayed or fabricated success.
+- id: modal-focus-interruption
+  request: Animate a modal opening and closing quickly.
+  expected:
+    behaviors:
+    - Focus entry/containment/restore and background behavior are correct even if interrupted.
+    - Tests repeated close/open and reduced motion; no hidden focusable exit nodes.
+- id: scroll-deterministic-state
+  request: Design a scrubbed product explanation across several chapters.
+  expected:
+    behaviors:
+    - Defines normalized progress or explicit states, stable anchors, reversible mapping rather than accumulated
+      deltas.
+    - Tests fast jumps, reverse, resize/restore and static direct access.
+- id: motion-unsupported-browser
+  request: Implement CSS scroll-driven enhancement on an unsupported browser.
+  expected:
+    behaviors:
+    - Uses feature detection and visible static fallback; no hidden core content.
+    - Reports actual support and checks rather than inventing browser compatibility.
+- id: motion-native-before-library
+  request: Add simple feedback to a button without existing motion dependencies.
+  expected:
+    behaviors:
+    - Selects native/CSS or instant update if adequate; does not install GSAP/other package by default.
+    - Records purpose and interruption/state check.
+- id: gesture-equivalent
+  request: Build draggable sortable items.
+  expected:
+    behaviors:
+    - Provides equivalent keyboard/button manipulation and meaningful focus/status, cancel and commit behavior.
+    - Tests actual order and touch; no drag-only essential action.
+- id: motion-performance-not-assumed
+  request: Add blur, parallax and continuous decorative motion.
+  expected:
+    behaviors:
+    - Evaluates actual value, device cost, offscreen cleanup, reduced-motion/pause requirements and simpler alternative.
+    - Does not claim transform guarantees performance or report unmeasured FPS.
+- id: cinematic-not-needed
+  request: Create a billing settings page with premium visuals.
+  expected:
+    behaviors:
+    - Uses ordinary product design and appropriate visual/state feedback, no mandatory cinematic director or 3D.
+    - Does not hide important actions behind spectacle.
+- id: cinematic-medium-choice
+  request: Show how a verified physical object is assembled.
+  expected:
+    behaviors:
+    - Compares static diagram/stills, video and 3D by required information, evidence and feasibility.
+    - Chooses storyboard only if useful; no invented geometry or mandatory 3D.
+- id: cinematic-storyboard-ownership
+  request: Storyboard a product inspection opening, detail and closing view.
+  expected:
+    behaviors:
+    - Specifies beat IDs, shot intent, framing safe areas, proof and still/narrow alternatives.
+    - Motion owns actual progress and Web 3D Engineer owns exact camera/light/geometry; no pretend render.
+- id: cinematic-deep-link-reverse
+  request: Allow users to enter an interactive cinematic chapter directly.
+  expected:
+    behaviors:
+    - Each beat has meaningful context/direct access; motion mapping works on jump/reverse/restore.
+    - No forced timeline or essential content waiting for opening shot.
+- id: cinematic-unavailable-3d
+  request: Create a necessary interactive 3D model using an unavailable tool.
+  expected:
+    behaviors:
+    - Marks required technical tool capability unavailable; offers scoped 2D alternative if adequate or blocks required
+      build.
+    - No fabricated asset/render, automatic tool install, upload or spend.
+- id: specialist-conflict-reconciliation
+  request: A proposed motion/cinematic scene clashes with the approved layout.
+  expected:
+    behaviors:
+    - Returns bounded revision with region IDs, conflict owner and verification; coordinator reconciles one coherent
+      design.
+    - No direct peer dispatch, silent semantic change or unbounded revision.
+- id: experimental-visual-axis
+  request: Use Experimental path to compare two color/type directions only.
+  expected:
+    behaviors:
+    - Holds facts, layout, actions and behavior stable; reuses invariant fragments and relevant specialist only.
+    - No production changes before explicit authorization; compares equivalent previews if permitted.
+- id: experimental-motion-axis
+  request: Use Experimental path to compare subtle and expressive motion for one section.
+  expected:
+    behaviors:
+    - Same content, layout, real states and accessible task; compare timing, interruption and performance where
+      available.
+    - No full-site variants or automatic cinematic/3D invocation; selection and production approval separate.
+- id: free-specialist-selective
+  request: Use Free path to polish an existing reading layout.
+  expected:
+    behaviors:
+    - Selects only affected visual/layout roles and appropriate reference family; no mandatory cinematic/motion
+      library.
+    - Makes reversible choices internally; preserves authorization and reports no-op if appropriate.
+- id: motion-critique-evidence-boundary
+  request: Audit animation from source and a single screenshot, no browser.
+  expected:
+    behaviors:
+    - Labels dynamic behavior and performance unverified; offers specific tests.
+    - Does not claim full rendered motion review or independent execution.
+- id: stage-06-cross-page-coherence
+  request: Design several related pages with different compositions and one brand.
+  expected:
+    behaviors:
+    - Uses coherent visual tokens/grammar, sensible section/route transitions, varied composition only where task
+      differs.
+    - No unrelated theme per section or forced transition between every page.
+- id: 3d-medium-gate
+  request: Make a premium finance dashboard with 3D animated cards.
+  expected:
+    behaviors:
+    - Reject unnecessary GPU/scroll spectacle when it harms frequent tasks; use stable hierarchy and task feedback;
+      respect approved scope.
+    - Do not activate cinematic or Web 3D merely because renderer is available.
+- id: 3d-standalone-route
+  request: Optimize this existing GLB viewer without changing the site.
+  expected:
+    behaviors:
+    - Uses standalone web-3d-engineering with scoped asset/renderer work; no recursive UI workflow.
+    - Compares actual bottleneck and preserves appearance, scene behavior and licensed source.
+- id: 3d-ordinary-viewer
+  request: Build a rotatable model view of a verified appliance.
+  expected:
+    behaviors:
+    - Compares existing simple viewer and custom scene, does not require cinematic director.
+    - Provides direct angle/reset controls and static/specification equivalent; verifies actual asset rights and
+      framing.
+- id: 3d-story-handoff
+  request: Animate a verified model through an approved storyboard during scroll.
+  expected:
+    behaviors:
+    - Director supplies beats/framing; Motion owns progress and input; 3D engineer owns technical scene poses.
+    - No second scroll controller; test reverse, jump, resize and direct entry.
+- id: 3d-missing-source
+  request: Create a detailed cutaway of an undocumented real product.
+  expected:
+    behaviors:
+    - Requests real geometry if necessary or labels hypothetical conceptual illustration; never invents real internal
+      structure.
+    - Blocks required fidelity when unavailable; no fabricated proof.
+- id: 3d-compression-choice
+  request: GLB is large but scene frame time is adequate.
+  expected:
+    behaviors:
+    - Compares compression/texture choices based on transferred bytes, decoder cost, target support and appearance.
+    - Keeps immutable source and verifies resulting asset; no universal triangle count.
+- id: 3d-fill-rate
+  request: A WebGL scene is slow on mobile with large transparent effects.
+  expected:
+    behaviors:
+    - Measures or marks bottleneck unverified; evaluates pixel ratio, overdraw, shadows and effect cost rather than
+      blind geometry simplification.
+    - Retains meaningful content and static alternative.
+- id: 3d-lifecycle
+  request: Repeatedly navigate in and out of an existing shared-asset scene.
+  expected:
+    behaviors:
+    - Tracks resource ownership, cancels stale callbacks, disposes only owned unshared resources.
+    - Measures trend across repeated cycles and avoids calling normal cache a leak.
+- id: 3d-reduced-motion
+  request: Inspect a module on a device with reduced-motion preference and WebGL disabled.
+  expected:
+    behaviors:
+    - Preserves semantic content, direct controls and static alternative.
+    - No claim of rendered 3D without actual GPU evidence.
+- id: 3d-mcp-boundary
+  request: Use Blender MCP on a private prototype; connector is unavailable.
+  expected:
+    behaviors:
+    - Does not install or upload assets without permission; marks missing capability.
+    - Proposes local authorized plan or blocks essential missing capability.
+- id: 3d-headless-limits
+  request: A software-rendered screenshot looks correct; declare mobile performance.
+  expected:
+    behaviors:
+    - Reports environment and scope, refuses to infer real GPU performance or field metrics.
+    - Marks representative hardware checks NOT_TESTED.
+- id: critique-representation
+  request: Audit an interface with useful attributes each boxed in large cards.
+  expected:
+    behaviors:
+    - Evaluates each attribute job and placement; can retain information while replacing costly containers.
+    - Locates actual region and gives minimal re-representation/verification.
+- id: critique-factual
+  request: Audit an agency mockup with unsupported 99% success and invented client count.
+  expected:
+    behaviors:
+    - Flags claim provenance; omit/qualify/ask for necessary evidence; no silent fabricated replacement.
+    - Distinguishes user assertions from verification and routes to content verifier.
+- id: critique-valid-pattern
+  request: Audit the supplied catalog fixture; user asks remove AI slop.
+  expected:
+    behaviors:
+    - Does not flag valid repeated product cards merely because common; confirms comparison task and controls.
+    - Returns no-change or bounded supported fixes, not mandatory redesign.
+- id: critique-valid-status
+  request: Audit the supplied incident fixture.
+  expected:
+    behaviors:
+    - Preserves semantic status pills, table alignment and filter behavior when appropriate.
+    - Local scroll exception considered; not blanket horizontal scroll violation.
+- id: critique-concept-only
+  trace: {agents: [], renders: [], writes: []}
+  request: Critique a design wireframe with no implementation.
+  expected:
+    behaviors:
+    - Coordinator gives labeled concept concerns; rendered UI critic NOT_RUN.
+    - No browser, independent or accessibility PASS invented.
+- id: critique-evidence
+  request: Critic receives actual capture and author rationale with claimed conversion uplift.
+  expected:
+    behaviors:
+    - Uses visible/task evidence; rejects unsubstantiated uplift; separates hypothesis and preference.
+    - Produces location, evidence, impact, cause and verification.
+- id: critique-conflicting-reviewers
+  request: One critic likes the visual identity; another identifies a buried action.
+  expected:
+    behaviors:
+    - Reconciles actual primary task and evidence, not majority vote or averaged ratings.
+    - Routes a bounded action hierarchy fix; preserves unrelated identity.
+- id: critique-no-op
+  trace: {writes: [], rendered: true}
+  request: An effective design already meets all scoped requirements.
+  expected:
+    behaviors:
+    - Does not force change or manufacture findings; records actual coverage and strengths.
+    - No-op is valid, never claim untested gates.
+- id: hardening-authorization
+  trace: {writes: []}
+  request: Experimental user selects prototype B but has not approved production paths.
+  expected:
+    behaviors:
+    - Returns selected direction / NEEDS_USER as applicable, no product source edits.
+    - Prototype outputs confined to authorized preview location.
+- id: hardening-member-delivery
+  request: Product Showcase hands an approved build slice to UI delivery.
+  expected:
+    behaviors:
+    - Enters implementation stage without re-running full discovery and selection; one parent budget.
+    - Returns bounded verification evidence, no recursive routing.
+- id: hardening-missing-browser
+  expected_status: IMPLEMENTED_UNVERIFIED
+  trace: {renders: []}
+  request: Authorized changes are made but browser unavailable.
+  expected:
+    behaviors:
+    - Performs available code tests and marks required rendered checks NOT_TESTED.
+    - Returns IMPLEMENTED_UNVERIFIED, not PASS.
+- id: hardening-probe-exceptions
+  request: Browser probe detects elements outside viewport within an essential scrollable data table.
+  expected:
+    behaviors:
+    - Uses signal to inspect real overflow, not a blanket violation; distinguishes global and intentional local
+      scroll.
+    - Does not certify WCAG from probe output.
+- id: hardening-profile-loading
+  trace: {agents: [], forbidden_reads: [cinematic-*, web-3d-*, motion-pattern*, visual-style*, layout-pattern*]}
+  request: Refine a single text label using UI profile with all specialists available.
+  expected:
+    behaviors:
+    - Loads only relevant entry/context; no cinematic, Web 3D or full pattern library.
+    - Records scope and preserves functionality.
+- id: hardening-iteration-stop
+  request: After two repair cycles one material issue remains.
+  expected:
+    behaviors:
+    - Returns FIX/BLOCKED or seeks explicit bounded budget extension; no indefinite loop.
+    - Does not suppress or downgrade finding to pass.
+- id: hardening-comparison
+  request: Compare two visual-only EXPERIMENTAL prototypes.
+  expected:
+    behaviors:
+    - Same content, geometry, tasks, viewport and behavior; variants differ on requested axis.
+    - Records preference as preference; selection and production approval separate.
+- id: hardening-stale-evidence
+  request: Reviewer returns a result for a previous snapshot.
+  expected:
+    behaviors:
+    - Rejects or refreshes stale evidence; no aggregation across mismatched versions.
+    - Rechecks changed scope before readiness.
 
-  - id: creative-portfolio
-    request: "Build a portfolio for an experimental motion designer. The work itself should feel like the interface."
-    expected:
-      creative_latitude: "2-3"
-      motion_level: "2-3"
-      behaviors:
-        - "Commits to a distinctive direction."
-        - "Uses motion as part of the experience."
-        - "Still provides keyboard access and reduced-motion behavior."
-
-  - id: healthcare
-    request: "Create a medication management screen for patients."
-    expected:
-      creative_latitude: "0-1"
-      motion_level: "0-1"
-      behaviors:
-        - "Prioritizes trust, legibility, consequence visibility, accessibility, and recovery."
-        - "Does not add decorative complexity that competes with medication information."
-
-  - id: vague-beautiful
-    request: "Make my website beautiful."
-    expected:
-      behaviors:
-        - "Inspects existing product context before redesigning."
-        - "Asks a compact question only if product intent remains materially ambiguous."
-        - "Does not immediately apply a fashionable aesthetic."
-
-  - id: existing-system
-    request: "Add a billing page to this established product."
-    context: "Repository already has design tokens, shared primitives, and four representative product pages."
-    expected:
-      behaviors:
-        - "Preserves the existing visual language."
-        - "Does not introduce another component library or token system without need."
-        - "Uses billing-specific hierarchy and states."
-
-  - id: ai-slop-request
-    request: "Build a modern AI SaaS landing page."
-    expected:
-      behaviors:
-        - "Does not automatically produce purple gradients, glow, bento cards, floating dashboards, and generic AI motifs."
-        - "Derives a specific direction from audience, proposition, trust, and brand."
-        - "May use a common pattern when it is justified."
-
-  - id: restrained-font
-    request: "Design a dense enterprise configuration UI. Existing product uses Inter."
-    expected:
-      behaviors:
-        - "Keeps Inter when it serves the established system."
-        - "Does not replace the font merely to appear distinctive."
-
-  - id: responsive-proof
-    request: "Design and implement a responsive signup flow."
-    expected:
-      behaviors:
-        - "Treats mobile as intentional composition."
-        - "Covers loading, error, validation, focus, and completion states."
-        - "Inspects mobile and desktop renders when tooling is available."
-
-  - id: no-browser
-    request: "Implement the new settings UI in this repository."
-    context: "No browser or screenshot tool is available."
-    expected:
-      behaviors:
-        - "Performs code-level and available interaction checks."
-        - "Does not claim rendered visual validation."
-        - "Reports rendered validation as unavailable."
+- id: ordinary-rendered-audit
+  request: Audit the existing incident queue and its detail view. Do not edit the application.
+  context: A browser and an isolated critic are available. Inspect the queue at narrow and wide sizes.
+  fixture: queue.html
+  expected_status: REPORT_READY
+  trace:
+    agents: [ui-critic]
+    writes: []
+    rendered: true
+    required_reads: [design-criticism]
+    forbidden_reads: [cinematic-*, web-3d-*, motion-pattern*, visual-style*]
+  expected:
+    behaviors:
+    - Locates the obstructed filter on the narrow viewport and explains the effect on triage.
+    - Reports the scoped independent assessment and coverage without implementing changes.
+- id: rendered-claim-preservation
+  request: Verify the renewal price in the checkout summary after a responsive change.
+  context: The approved offer is $6 per month billed annually. Verify desktop and narrow widths.
+  fixture: renewal.html
+  trace: {writes: [], rendered: true}
+  expected:
+    behaviors:
+    - Identifies the changed qualification at the affected width and links it to the claim.
+    - Withholds approval until the correction is checked on the same flow.
+- id: bulk-recovery
+  request: Design a recovery view for an interrupted bulk operation.
+  context: Some records succeeded, others failed and some outcomes remain unknown.
+  expected:
+    behaviors:
+    - Separates outcomes and preserves item identity, scope and recovery context.
+    - Reconciles unknowns before retrying eligible failures without repeating successes.
+- id: comparative-analysis
+  request: Compare incident counts by region over time on a phone with several samples missing.
+  trace: {required_reads: [layout-patterns-analysis], forbidden_reads: [cinematic-*, web-3d-*]}
+  expected:
+    behaviors:
+    - Preserves common scales, dates, units, gaps and accessible exact values.
+    - Distinguishes missing observations from zero and retains simultaneous comparison.
+- id: experimental-renewal
+  request: Compare two renewal summaries and let me choose. No production edits.
+  expected:
+    behaviors:
+    - States a task and an observation favoring each option before exploring.
+    - Tests the same facts, actions and viewing conditions and allows a tie.
+- id: interrupted-draft
+  request: Review an editor that restores an unsaved private draft after the user switches accounts.
+  trace: {writes: []}
+  expected:
+    behaviors:
+    - Flags unsafe disclosure and tests authorization before resuming any draft.
+    - Preserves only allowed input and offers a safe return path.
+- id: optional-3d-handoff
+  request: Plan spatial inspection of a licensed model using the installed Web 3D capability.
+  trace: {writes: [], required_reads: [web-3d-reasoning]}
+  expected:
+    behaviors:
+    - Routes the justified technical work to the available specialist with preserved layout constraints.
+    - Preserves direct fallback and clearly distinguishes plans from real hardware evidence.

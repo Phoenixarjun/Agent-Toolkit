@@ -231,5 +231,5 @@ The npm package `@agent-toolkit-core/cli` is built using **Option B: Build-Time 
 2. **Pure Node.js Runtime**:
    The CLI (`packages/cli/`) has zero external npm dependencies, requires zero Python on consumer machines, and executes entirely offline once downloaded.
 3. **Parity & Verification**:
-   Every capability-adapter combination (168 base combinations) is verified for 100% parity against canonical Python plans via `tests/test_npm_parity.py`.
+   The 175 base capability and adapter combinations are checked for matching artifacts and destination paths against Python plans in `tests/test_npm_parity.py`.
 

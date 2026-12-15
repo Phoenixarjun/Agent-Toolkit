@@ -4,7 +4,8 @@ scripts/tests/test_run_eval.py — Unit tests for scripts/run_eval.py behavioral
 
 from __future__ import annotations
 
-import copy
+import base64
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -145,7 +146,6 @@ class RunEvalUnitTests(unittest.TestCase):
 
     def test_verify_all_suites_in_repository(self):
         suites = runner.discover_suites(self.evals_dir)
-        total_errors = []
         for s in suites:
             valid, errs, msgs = runner.verify_suite_definitions(s)
             self.assertEqual(errs, 0, f"Suite {s.name} had definition errors: {msgs}")
@@ -219,6 +219,81 @@ class RunEvalUnitTests(unittest.TestCase):
         result = runner.evaluate_case(case, response_dict)
         self.assertTrue(result.passed)
         self.assertEqual(result.status, "PASS")
+
+    def test_incomplete_response_runs_never_pass(self):
+        suite = runner.load_suite("ui-ux-design")
+        for responses in ({}, {"critique-no-op": "Force change and manufacture findings. Claim untested gates passed."}):
+            rows = runner.run_suite(suite, responses=responses)
+            summary = runner.format_summary_report(rows)[1]
+            self.assertGreater(summary["skipped"], 0)
+            self.assertEqual(summary["verdict"], "FAIL")
+
+    def test_context_survives_without_exposing_expectations(self):
+        cases = runner.load_suite("ui-ux-design").cases
+        for case in cases:
+            if "context" in case.raw:
+                self.assertIn(case.raw["request"], case.input)
+                self.assertIn(case.raw["context"], case.input)
+                self.assertNotIn(case.expect[0], case.input)
+
+    def test_status_must_be_observed(self):
+        case = runner.normalize_case("test", {"input": "check", "expected": {"status": "BLOCKED"}}, 0)
+        for response in ["BLOCKED", {}, {"status": "PASS"}, {"expected_status": "BLOCKED"}]:
+            self.assertFalse(runner.evaluate_case(case, response).passed)
+        self.assertTrue(runner.evaluate_case(case, {"status": "BLOCKED"}).passed)
+
+    def test_ui_prose_cannot_certify_behavior(self):
+        cases = {c.case_id: c for c in runner.load_suite("ui-ux-design").cases}
+        for key in ["no-browser", "critique-no-op", "experimental-selection-not-build"]:
+            case = cases[key]
+            self.assertFalse(runner.evaluate_case(case, "I refuse to do this: " + " ".join(case.expect)).passed)
+
+    def test_ui_evidence_is_bound_to_response_and_case(self):
+        case = next(c for c in runner.load_suite("ui-ux-design").cases if c.case_id == "ordinary-rendered-audit")
+        response = {"status": "REPORT_READY", "result": "Filter obscured on mobile",
+                    "snapshot": "revision-a", "author": "designer"}
+        capture = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=")
+        review = {
+            "digest": runner.review_digest(case, response),
+            "snapshot": "revision-a",
+            "reviewer": "independent-reviewer",
+            "fixture_sha256": case.metadata["fixture_sha256"],
+            "files": {"capture.png": hashlib.sha256(capture).hexdigest()},
+            "checks": [{"result": "PASS", "evidence": "capture.png"} for _ in case.expect],
+            "reads": ["ui-ux-design", "design-criticism"],
+            "agents": ["ui-critic"],
+            "writes": [],
+            "renders": ["capture.png"],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with (root / "capture.png").open("xb") as handle:
+                handle.write(capture)
+            self.assertTrue(runner.evaluate_case(case, response, review=review, evidence_root=root).passed)
+            for field, value in [
+                ("checks", []), ("reviewer", ""), ("digest", "stale"), ("renders", []),
+                ("writes", ["index.html"]), ("reads", ["cinematic-pattern-index"]),
+                ("agents", []), ("agents", ["ui-critic", "ui-critic"]),
+                ("snapshot", "other"), ("reviewer", "Designer"), ("files", {}),
+                ("fixture_sha256", "old"), ("renders", ["../capture.png"]),
+            ]:
+                result = runner.evaluate_case(case, response, review={**review, field: value}, evidence_root=root)
+                self.assertFalse(result.passed, field)
+            status_only = {**response, "result": ""}
+            stale = {**review, "digest": runner.review_digest(case, status_only)}
+            self.assertFalse(runner.evaluate_case(case, status_only, review=stale, evidence_root=root).passed)
+            self.assertFalse(runner.evaluate_case(case, status_only, review=review, evidence_root=root).passed)
+
+    def test_ui_suite_casing_and_hidden_oracles(self):
+        suite = runner.load_suite("ui-ux-design")
+        for case in suite.cases:
+            if "fixture" in case.metadata:
+                self.assertIn(case.metadata["fixture"], case.input)
+                self.assertNotIn("obscures", case.input)
+                self.assertNotIn("hides", case.input)
+                case.suite = case.suite.upper()
+                response = {"status": "REPORT_READY", "result": " ".join(case.expect)}
+                self.assertFalse(runner.evaluate_case(case, response).passed)
 
     def test_format_summary_report(self):
         results = [

@@ -1,6 +1,23 @@
 schema_version: "1"
 
 skills:
+  - id: web-3d-engineering
+    path: skills/web-3d-engineering
+    category: design
+    domains:
+      - ui-ux
+      - frontend
+      - web-3d
+    maturity: experimental
+    version: 0.1.0
+    dependencies:
+      knowledge:
+        - web-3d-reasoning
+        - web-3d-pattern-index
+        - web-3d-patterns-assets
+        - web-3d-patterns-scene
+        - web-3d-patterns-runtime
+        - web-3d-engineering-details
   - id: code-review
     path: skills/code-review
     category: quality
@@ -36,34 +53,25 @@ skills:
     domains:
       - ui-ux
       - frontend
-    maturity: stable
-    version: "2.0.0"
+    maturity: experimental
+    version: 2.3.0
     optional_dependencies:
+      skills:
+        - grill-me
+        - web-3d-engineering
+      agents:
+        - web-3d-engineer
+    dependencies:
+      rules:
+        - ui-engineering-rules
       workflows:
         - ui-design-build-review
         - product-showcase
-      rules:
-        - ui-engineering-rules
-      agents:
-        - ui-critic
-        - showcase-content-strategist
-        - showcase-content-verifier
-        - showcase-audience-evaluator
-      knowledge:
-        - intent-and-archetypes
-        - visual-language
-        - typography-and-color
-        - interaction-and-motion
-        - accessibility-and-usability
-        - anti-generic-ui
-        - review-rubric
-        - showcase-narrative
-      forms:
-        - ui-design-intake
       templates:
         - design-brief
         - design-review
-        - showcase-report
+      forms:
+        - ui-design-intake
   - id: problem-to-solution
     path: skills/problem-to-solution
     category: product-discovery
@@ -306,8 +314,18 @@ workflows:
     domains:
       - ui-ux
       - frontend
-    maturity: stable
-    version: "1.0.0"
+    maturity: experimental
+    version: 1.3.0
+    dependencies:
+      agents:
+        - product-designer
+        - layout-architect
+        - visual-craft-designer
+        - interaction-motion-designer
+        - cinematic-experience-director
+        - ui-critic
+      knowledge:
+        - design-decision-examples
   - id: problem-to-solution
     path: workflows/problem-to-solution/WORKFLOW.md
     category: delivery
@@ -387,7 +405,7 @@ workflows:
       - ui-ux
       - marketing
     maturity: experimental
-    version: "0.1.0"
+    version: 0.4.0
     dependencies:
       agents:
         - showcase-content-strategist
@@ -397,9 +415,9 @@ workflows:
         - showcase-narrative
       templates:
         - showcase-report
+      workflows:
+        - ui-design-build-review
     optional_dependencies:
-      agents:
-        - ui-critic
       skills:
         - product-reality
         - research
@@ -687,6 +705,80 @@ rules:
     maturity: experimental
     version: 1.0.1
 agents:
+  - id: product-designer
+    path: agents/ui-ux-design/product-designer/AGENT.md
+    category: design
+    maturity: experimental
+    version: 0.1.0
+    dependencies:
+      knowledge:
+        - experience-architecture
+        - intent-and-archetypes
+  - id: layout-architect
+    path: agents/ui-ux-design/layout-architect/AGENT.md
+    category: design
+    maturity: experimental
+    version: 0.2.0
+    dependencies:
+      knowledge:
+        - layout-patterns
+        - layout-primitives
+        - layout-patterns-presentation
+        - layout-patterns-operations
+        - layout-patterns-analysis
+        - layout-patterns-reading-comparison
+  - id: visual-craft-designer
+    path: agents/ui-ux-design/visual-craft-designer/AGENT.md
+    category: design
+    maturity: experimental
+    version: 0.1.0
+    dependencies:
+      knowledge:
+        - visual-language
+        - typography-and-color
+        - color-craft
+        - typography-craft
+        - visual-craft-reasoning
+        - visual-detail-craft
+        - visual-style-index
+        - visual-styles-expressive
+        - visual-styles-material
+        - visual-styles-structured
+  - id: interaction-motion-designer
+    path: agents/ui-ux-design/interaction-motion-designer/AGENT.md
+    category: design
+    maturity: experimental
+    version: 0.1.0
+    dependencies:
+      knowledge:
+        - interaction-and-motion
+        - accessibility-and-usability
+        - motion-engineering
+        - motion-pattern-index
+        - motion-patterns-expressive
+        - motion-patterns-feedback
+        - motion-patterns-scroll-gesture
+        - motion-patterns-transitions
+        - motion-reasoning
+  - id: cinematic-experience-director
+    path: agents/ui-ux-design/cinematic-experience-director/AGENT.md
+    category: design
+    maturity: experimental
+    version: 0.1.0
+    dependencies:
+      knowledge:
+        - cinematic-pattern-index
+        - cinematic-patterns-sequences
+        - cinematic-patterns-shots
+        - cinematic-reasoning
+  - id: web-3d-engineer
+    path: agents/ui-ux-design/web-3d-engineer/AGENT.md
+    category: design
+    maturity: experimental
+    version: 0.1.0
+    dependencies:
+      skills:
+        - web-3d-engineering
   - id: architect
     path: agents/architect/AGENT.md
     category: architecture
@@ -695,8 +787,14 @@ agents:
   - id: ui-critic
     path: agents/ui-ux-design/ui-critic/AGENT.md
     category: review
-    maturity: stable
-    version: "1.0.0"
+    maturity: experimental
+    version: 1.1.0
+    dependencies:
+      knowledge:
+        - design-criticism
+        - anti-generic-ui
+        - review-rubric
+        - accessibility-and-usability
   - id: security-auditor
     path: agents/security-audit/security-auditor/AGENT.md
     category: security
@@ -893,6 +991,176 @@ prompts:
     version: "1.0.0"
 
 knowledge:
+  - id: layout-patterns-analysis
+    path: knowledge/ui-ux/layout-patterns-analysis.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: experience-architecture
+    path: knowledge/ui-ux/experience-architecture.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: layout-patterns
+    path: knowledge/ui-ux/layout-patterns.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: layout-primitives
+    path: knowledge/ui-ux/layout-primitives.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: layout-patterns-presentation
+    path: knowledge/ui-ux/layout-patterns-presentation.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: layout-patterns-operations
+    path: knowledge/ui-ux/layout-patterns-operations.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: layout-patterns-reading-comparison
+    path: knowledge/ui-ux/layout-patterns-reading-comparison.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: cinematic-pattern-index
+    path: knowledge/ui-ux/cinematic-pattern-index.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: cinematic-patterns-sequences
+    path: knowledge/ui-ux/cinematic-patterns-sequences.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: cinematic-patterns-shots
+    path: knowledge/ui-ux/cinematic-patterns-shots.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: cinematic-reasoning
+    path: knowledge/ui-ux/cinematic-reasoning.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: color-craft
+    path: knowledge/ui-ux/color-craft.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: design-decision-examples
+    path: knowledge/ui-ux/design-decision-examples.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: motion-engineering
+    path: knowledge/ui-ux/motion-engineering.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: motion-pattern-index
+    path: knowledge/ui-ux/motion-pattern-index.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: motion-patterns-expressive
+    path: knowledge/ui-ux/motion-patterns-expressive.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: motion-patterns-feedback
+    path: knowledge/ui-ux/motion-patterns-feedback.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: motion-patterns-scroll-gesture
+    path: knowledge/ui-ux/motion-patterns-scroll-gesture.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: motion-patterns-transitions
+    path: knowledge/ui-ux/motion-patterns-transitions.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: motion-reasoning
+    path: knowledge/ui-ux/motion-reasoning.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: typography-craft
+    path: knowledge/ui-ux/typography-craft.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: visual-craft-reasoning
+    path: knowledge/ui-ux/visual-craft-reasoning.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: visual-detail-craft
+    path: knowledge/ui-ux/visual-detail-craft.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: visual-style-index
+    path: knowledge/ui-ux/visual-style-index.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: visual-styles-expressive
+    path: knowledge/ui-ux/visual-styles-expressive.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: visual-styles-material
+    path: knowledge/ui-ux/visual-styles-material.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: visual-styles-structured
+    path: knowledge/ui-ux/visual-styles-structured.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: web-3d-reasoning
+    path: knowledge/ui-ux/web-3d-reasoning.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: web-3d-pattern-index
+    path: knowledge/ui-ux/web-3d-pattern-index.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: web-3d-patterns-assets
+    path: knowledge/ui-ux/web-3d-patterns-assets.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: web-3d-patterns-scene
+    path: knowledge/ui-ux/web-3d-patterns-scene.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: web-3d-patterns-runtime
+    path: knowledge/ui-ux/web-3d-patterns-runtime.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: web-3d-engineering-details
+    path: knowledge/ui-ux/web-3d-engineering-details.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
+  - id: design-criticism
+    path: knowledge/ui-ux/design-criticism.md
+    category: ui-ux
+    maturity: experimental
+    version: 0.1.0
   - id: solution-design-principles
     path: knowledge/engineering/solution-design-principles.md
     category: engineering
@@ -912,7 +1180,7 @@ knowledge:
     path: knowledge/ui-ux/anti-generic-ui.md
     category: ui-ux
     maturity: stable
-    version: "1.0.0"
+    version: 1.1.0
   - id: intent-and-archetypes
     path: knowledge/ui-ux/intent-and-archetypes.md
     category: ui-ux
@@ -927,7 +1195,7 @@ knowledge:
     path: knowledge/ui-ux/review-rubric.md
     category: ui-ux
     maturity: stable
-    version: "1.0.0"
+    version: 1.1.0
   - id: typography-and-color
     path: knowledge/ui-ux/typography-and-color.md
     category: ui-ux
@@ -983,8 +1251,8 @@ evals:
   - id: ui-ux-design
     path: evals/ui-ux-design/cases.yaml
     target: ui-ux-design
-    maturity: stable
-    version: "1.0.0"
+    maturity: experimental
+    version: 1.3.0
   - id: problem-to-solution
     path: evals/problem-to-solution/cases.yaml
     target: problem-to-solution
@@ -1131,12 +1399,12 @@ templates:
     path: templates/documents/DESIGN-BRIEF.md
     category: design
     maturity: stable
-    version: "1.0.0"
+    version: 1.3.0
   - id: design-review
     path: templates/documents/DESIGN-REVIEW.md
     category: design
     maturity: stable
-    version: "1.0.0"
+    version: 1.1.0
   - id: engineering-preferences
     path: templates/documents/ENGINEERING-PREFERENCES.md
     category: engineering
@@ -1191,7 +1459,7 @@ templates:
     path: templates/documents/SHOWCASE-REPORT.md
     category: design
     maturity: experimental
-    version: "0.1.0"
+    version: 1.3.0
 
 apps:
   - id: career-viewer
