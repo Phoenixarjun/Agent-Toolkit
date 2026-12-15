@@ -1,4 +1,4 @@
-# Product Showcase Workflow (UI/UX V2)
+# Product Showcase Workflow
 
 `product-showcase` is a specialized workflow **behind** the existing `ui-ux-design` skill, not a new competing user-facing skill. It serves product-marketing/showcase concept requests and audits of built product websites; standard application UI continues through `ui-design-build-review` when a substantial implementation loop is needed.
 
@@ -23,6 +23,6 @@ If isolated subagents, browser rendering, or image generation are unavailable, r
 
 ## Installation and validation
 
-The package adds canonical workflow, three bounded agents, one knowledge document, a report template and evaluations; adjusts UI/UX intent routing and a few existing knowledge references. Its catalog version proposes UI/UX **2.0.0** and marks the new workflow/agents experimental **0.1.0**. A repository maintainer must reconcile this candidate with the live `dev` branch and use the existing installer/validator; do not overwrite unrelated newer edits.
+The UI/UX skill includes the showcase workflow and its content and audience roles. Use the UI profile for optional spatial engineering. Default FREE work selects internally. In EXPERIMENTAL, freeze comparable inputs and wait for selection before a separately authorized build. Send approved builds directly to Stage 4 of ordinary UI delivery. Reuse the resulting rendered review when its snapshot and coverage match.
 
 Run existing repository validation, definition-eval validation and representative runtime tests. Definition validation is **not** proof of agent output quality. Test a real pre-build product brief and a real existing-site audit before promoting workflow maturity.

@@ -25,6 +25,22 @@ Use for product UI, dashboards, forms, landing pages, responsive layouts, design
 4. Design and implement accessible, coherent UI using the established stack and components.
 5. Inspect rendered behavior and revise meaningful usability or visual issues.
 
+## Choosing a route
+
+| Request | Route and cost |
+| --- | --- |
+| Adjust one label or button | Direct procedure and affected checks, no routine fan-out |
+| Audit existing application screens | Observe the task and review a frozen render when possible. No build or repair. |
+| Create or change a product flow | [Ordinary delivery](../../workflows/ui-design-build-review/WORKFLOW.md) with conditional planning and review |
+| Evaluate a launch page or portfolio | [Showcase](../../workflows/product-showcase/WORKFLOW.md) with factual and audience checks |
+| Implement a spatial viewer | [Web 3D](web-3d-engineering.md) only when the medium is justified |
+
+FREE makes reversible decisions autonomously. EXPERIMENTAL compares approved alternatives against one declared decision. Selection alone grants no production access. REPORT_ONLY always preserves product files.
+
+The UI skill installs the ordinary and showcase procedures with their references. The UI profile also includes the Web 3D skill and planner. Installed material stays on disk until an active role needs it. Pass that role only the relevant brief fragment, evidence and allowed reads. For example, compare time series through the layout index and analysis family. Do not send cinematic or visual style catalogs to the dashboard critic.
+
+Use the [evaluation guide](../../evals/ui-ux-design/README.md) for trace checks, fixture tasks, browser prerequisites and limits.
+
 ## Design controls
 
 | Dimension | Example range |

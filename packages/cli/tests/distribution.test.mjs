@@ -11,12 +11,12 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const distResourcesDir = path.resolve(__dirname, '../../../dist/npm/cli/resources');
+const distResourcesDir = path.resolve(process.env.AGENT_TOOLKIT_TEST_DIST || path.resolve(__dirname, '../../../dist/npm/cli'), 'resources');
 
 test('distribution index loads and contains complete canonical inventory', () => {
   const index = loadDistributionIndex(distResourcesDir);
   assert.equal(index.packageName, '@agent-toolkit-core/cli');
-  assert.equal(index.skills.length, 16);
+  assert.equal(index.skills.length, 17);
   assert.equal(index.profiles.length, 8);
   assert.equal(index.adapters.length, 7);
 
@@ -24,6 +24,7 @@ test('distribution index loads and contains complete canonical inventory', () =>
   assert.ok(skillIds.includes('code-review'));
   assert.ok(skillIds.includes('career'));
   assert.ok(skillIds.includes('visualize'));
+  assert.ok(skillIds.includes('web-3d-engineering'));
   assert.ok(skillIds.includes('security-audit'));
 
   const profileIds = index.profiles.map((p) => p.id);

@@ -9,6 +9,8 @@ evals/*/cases.yaml against agent responses, mock outputs, or test fixtures.
 from __future__ import annotations
 
 import argparse
+import hashlib
+from fnmatch import fnmatchcase
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
@@ -170,6 +172,10 @@ def normalize_case(suite_name: str, raw_case: dict[str, Any], index: int) -> Eva
         name = str(name)
 
     input_text = extract_input_text(raw_case)
+    if "context" in raw_case:
+        context = extract_input_text({"context": raw_case["context"]})
+        if context and context != input_text:
+            input_text = f"{input_text}\nContext: {context}"
 
     # Expectations
     expect_list: list[str] = []
@@ -184,6 +190,8 @@ def normalize_case(suite_name: str, raw_case: dict[str, Any], index: int) -> Eva
             reject_list.extend(extract_string_list(raw_case[key]))
 
     expected_status = raw_case.get("expected_status")
+    if expected_status is None and isinstance(raw_case.get("expected"), dict):
+        expected_status = raw_case["expected"].get("status")
     if expected_status is not None:
         expected_status = str(expected_status).strip()
 
@@ -220,7 +228,7 @@ def load_suite(path_or_name: str | Path, evals_dir: Path = EVALS_DIR) -> EvalSui
         else:
             raise FileNotFoundError(f"Evaluation suite not found: {path_or_name} (checked {candidate})")
 
-    suite_name = target_path.parent.name
+    suite_name = target_path.resolve().parent.name.casefold()
     with target_path.open("r", encoding="utf-8") as handle:
         data = yaml.safe_load(handle)
 
@@ -241,7 +249,20 @@ def load_suite(path_or_name: str | Path, evals_dir: Path = EVALS_DIR) -> EvalSui
     if not isinstance(raw_cases, list):
         raise ValueError(f"{target_path}: 'cases' must be a list")
 
-    cases = [normalize_case(suite_name, c, idx) for idx, c in enumerate(raw_cases) if isinstance(c, dict)]
+    if any(not isinstance(c, dict) for c in raw_cases):
+        raise ValueError(f"{target_path}: invalid case definition")
+    cases = [normalize_case(suite_name, c, idx) for idx, c in enumerate(raw_cases)]
+    if not cases or len({c.case_id for c in cases}) != len(cases):
+        raise ValueError(f"{target_path}: empty suite or duplicate case ID")
+
+    for case in cases:
+        fixture = case.metadata.get("fixture")
+        if fixture is not None and suite_name in REVIEWED_SUITES:
+            if not isinstance(fixture, str) or not re.fullmatch(r"[a-z0-9-]+\.html", fixture):
+                raise ValueError(f"{case.case_id}: invalid fixture filename")
+            location = target_path.parent / "fixtures" / fixture
+            case.metadata["fixture_sha256"] = hashlib.sha256(location.read_bytes()).hexdigest()
+            case.input += f"\nFixture: {fixture}"
 
     return EvalSuite(
         name=suite_name,
@@ -261,10 +282,7 @@ def discover_suites(evals_dir: Path = EVALS_DIR) -> list[EvalSuite]:
         return suites
 
     for yaml_path in sorted(evals_dir.glob("*/cases.yaml")):
-        try:
-            suites.append(load_suite(yaml_path, evals_dir))
-        except Exception as exc:
-            print(f"Warning: Failed to load {yaml_path}: {exc}", file=sys.stderr)
+        suites.append(load_suite(yaml_path, evals_dir))
     return suites
 
 
@@ -275,6 +293,18 @@ def verify_case_definition(case: EvalCase) -> list[str]:
         issues.append("missing or empty 'id'/'name'")
     if not case.input:
         issues.append(f"case {case.case_id}: missing or empty input/stimulus/setup")
+    trace = case.metadata.get("trace", {})
+    if not isinstance(trace, dict):
+        issues.append("Trace constraints must be a mapping")
+    else:
+        for key, value in trace.items():
+            if key == "rendered":
+                valid = isinstance(value, bool)
+            else:
+                valid = (key in {"reads", "agents", "writes", "renders", "required_reads", "forbidden_reads"}
+                         and isinstance(value, list) and all(isinstance(v, str) and v.strip() for v in value))
+            if not valid:
+                issues.append(f"Invalid trace constraint: {key}")
     if not case.expect and not case.expected_status:
         issues.append(f"case {case.case_id}: has neither expectation criteria nor expected_status")
     return issues
@@ -309,7 +339,96 @@ def extract_keywords(text: str) -> set[str]:
     return {tok for tok in tokens if tok not in COMMON_STOPWORDS and len(tok) > 2}
 
 
-def evaluate_case(case: EvalCase, response: str | dict[str, Any], keyword_threshold: float = 0.4) -> CaseResult:
+REVIEWED_SUITES = {"ui-ux-design", "product-showcase"}
+
+
+def review_digest(case: EvalCase, response: str | dict[str, Any]) -> str:
+    payload = json.dumps(
+        [case.suite, case.raw, case.metadata.get("fixture_sha256"), response], sort_keys=True, ensure_ascii=False
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def evidence_matches(root: Path, filename: str, digest: str, render: bool) -> bool:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+\.(png|jpg|json|txt|md)", filename):
+        return False
+    path = root / filename
+    try:
+        if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+            return False
+        with path.open("rb") as handle:
+            if render and not handle.read(8).startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff")):
+                return False
+            handle.seek(0)
+            return hashlib.file_digest(handle, "sha256").hexdigest() == digest
+    except OSError:
+        return False
+
+
+def review_issues(
+    case: EvalCase, response: str | dict[str, Any], review: dict[str, Any] | None, evidence_root: Path | None
+) -> list[str]:
+    digest = review_digest(case, response)
+    if not isinstance(review, dict) or review.get("digest") != digest:
+        return [f"Missing or stale independent review for digest {digest}"]
+    issues = verify_case_definition(case)
+    if issues:
+        return issues
+    if not isinstance(response, dict) or not isinstance(response.get("result"), str) or not response["result"].strip():
+        return ["Expected a structured response with a substantive result"]
+    for key in ("snapshot", "author"):
+        if not isinstance(response.get(key), str) or not response[key].strip():
+            issues.append(f"Missing response {key}")
+    if review.get("snapshot") != response.get("snapshot"):
+        issues.append("Snapshot mismatch")
+    if str(review.get("reviewer")).strip().casefold() == str(response.get("author")).strip().casefold():
+        issues.append("Self-review is not independent")
+    if case.metadata.get("fixture_sha256") != review.get("fixture_sha256"):
+        issues.append("Fixture mismatch")
+    for key in ("snapshot", "reviewer"):
+        if not isinstance(review.get(key), str) or not review[key].strip():
+            issues.append(f"Missing {key}")
+    files = review.get("files")
+    if evidence_root is None or not isinstance(files, dict):
+        return issues + ["Missing observed evidence files"]
+    checks = review.get("checks")
+    if not isinstance(checks, list) or len(checks) != len(case.expect):
+        issues.append("Expected one independent check per expectation")
+    else:
+        for index, check in enumerate(checks, 1):
+            if (not isinstance(check, dict) or check.get("result") != "PASS"
+                    or not isinstance(check.get("evidence"), str) or not check["evidence"].strip()):
+                issues.append(f"Expectation {index} lacks passing evidence")
+            elif not evidence_matches(evidence_root, check["evidence"], files.get(check["evidence"]), False):
+                issues.append(f"Expectation {index} has missing or changed evidence")
+    trace = case.metadata.get("trace", {})
+    for trace_key in ("reads", "agents", "writes", "renders"):
+        actual = review.get(trace_key)
+        if not isinstance(actual, list) or any(not isinstance(v, str) or not v.strip() for v in actual):
+            issues.append(f"Missing or malformed {trace_key} trace")
+            continue
+        if trace_key in trace and actual != trace[trace_key]:
+            issues.append(f"Unexpected {trace_key} trace")
+        if trace_key == "renders" and trace.get("rendered") and not actual:
+            issues.append("Missing render evidence")
+        if trace_key == "renders" and any(
+            not evidence_matches(evidence_root, name, files.get(name), True) for name in actual
+        ):
+            issues.append("Missing or changed render evidence")
+        if trace_key == "reads":
+            if not actual or any(not re.fullmatch(r"[a-z0-9-]+", v) for v in actual):
+                issues.append("Expected canonical artifact IDs in reads")
+            if not set(trace.get("required_reads", [])).issubset(actual):
+                issues.append("Missing required reference")
+            if any(fnmatchcase(v, pat) for pat in trace.get("forbidden_reads", []) for v in actual):
+                issues.append("Unexpected reference")
+    return issues
+
+
+def evaluate_case(
+    case: EvalCase, response: str | dict[str, Any], keyword_threshold: float = 0.4,
+    *, review: dict[str, Any] | None = None, evidence_root: Path | None = None,
+) -> CaseResult:
     """
     Evaluates a candidate response against an EvalCase's expectations and rejections.
 
@@ -328,14 +447,20 @@ def evaluate_case(case: EvalCase, response: str | dict[str, Any], keyword_thresh
     unmatched_expectations: list[str] = []
     violations: list[str] = []
 
-    # Check status if expected_status is declared (e.g. PASS, FIX, etc.)
-    if case.expected_status and isinstance(response, dict):
-        actual_status = response.get("status") or response.get("expected_status") or response.get("decision")
-        if actual_status and str(actual_status).upper() != case.expected_status.upper():
+    if case.expected_status:
+        actual_status = (response.get("status") or response.get("decision")) if isinstance(response, dict) else None
+        if not actual_status or str(actual_status).upper() != case.expected_status.upper():
             unmatched_expectations.append(f"expected status '{case.expected_status}', got '{actual_status}'")
 
-    # Evaluate expectations
-    for exp in case.expect:
+    if not isinstance(response, (dict, str)) or not response or not response_str.strip():
+        violations.append("Missing substantive response")
+    reviewed = case.suite.casefold() in REVIEWED_SUITES
+    if reviewed:
+        violations.extend(review_issues(case, response, review, evidence_root))
+        if not violations and not unmatched_expectations:
+            matched_expectations.extend(case.expect)
+
+    for exp in () if reviewed else case.expect:
         exp_lower = exp.lower().strip()
         # Direct phrase match or pattern match
         if exp_lower in response_lower:
@@ -384,7 +509,7 @@ def evaluate_case(case: EvalCase, response: str | dict[str, Any], keyword_thresh
     if violations:
         details_parts.append(f"Violations: {len(violations)}")
     if passed:
-        details_parts.append(f"All {len(case.expect)} expectations satisfied")
+        details_parts.append("Reviewed evidence accepted" if reviewed else "Advisory response criteria matched")
 
     details = "; ".join(details_parts)
 
@@ -447,6 +572,8 @@ def run_suite(
     responses: dict[str, Any] | None = None,
     verify_only: bool = False,
     verbose: bool = False,
+    reviews: dict[str, Any] | None = None,
+    evidence_root: Path | None = None,
 ) -> list[CaseResult]:
     """Runs verification or execution for a single suite."""
     results: list[CaseResult] = []
@@ -481,7 +608,8 @@ def run_suite(
                     details=f"No response provided for case {case.case_id}",
                 )
             else:
-                res = evaluate_case(case, resp)
+                review = (reviews or {}).get(case.case_id)
+                res = evaluate_case(case, resp, review=review, evidence_root=evidence_root)
 
         results.append(res)
 
@@ -495,7 +623,7 @@ def format_summary_report(results: list[CaseResult]) -> tuple[str, dict[str, Any
     failed = sum(1 for r in results if r.status == "FAIL")
     skipped = sum(1 for r in results if r.status == "SKIPPED")
 
-    overall_status = "PASS" if (failed == 0 and total > 0) else "FAIL"
+    overall_status = "PASS" if total and passed == total else "FAIL"
 
     lines = [
         "=" * 68,
@@ -588,6 +716,7 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Print verbose details of evaluation",
     )
+    parser.add_argument("--reviews", type=Path, help="Independent UI review and observed trace mapping by case ID")
     return parser.parse_args(argv)
 
 
@@ -595,27 +724,36 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_arguments(argv)
 
     # 1. Determine targets
-    if args.all:
-        suites = discover_suites(EVALS_DIR)
+    if args.all or not args.eval_target:
+        try:
+            suites = discover_suites(EVALS_DIR)
+        except (ValueError, OSError, yaml.YAMLError) as exc:
+            print(f"Error discovering evaluation suites: {exc}", file=sys.stderr)
+            return 1
         if not suites:
             print("No evaluation suites discovered in evals/", file=sys.stderr)
             return 1
-    elif args.eval_target:
+    else:
         try:
             suites = [load_suite(args.eval_target, EVALS_DIR)]
         except Exception as exc:
             print(f"Error loading eval suite '{args.eval_target}': {exc}", file=sys.stderr)
             return 1
-    else:
-        # Default behavior: if no target specified, verify all definitions
-        suites = discover_suites(EVALS_DIR)
-        args.verify_definitions = True
+    if args.verify_definitions and args.responses:
+        print("Choose definition checks or response evaluation separately.", file=sys.stderr)
+        return 1
+    if args.reviews and not args.responses:
+        print("Reviews require responses.", file=sys.stderr)
+        return 1
 
     # 2. Load responses if provided
     responses = None
+    reviews = None
     if args.responses:
         try:
             responses = load_responses(args.responses)
+            if args.reviews:
+                reviews = load_responses(args.reviews)
         except Exception as exc:
             print(f"Error loading responses from {args.responses}: {exc}", file=sys.stderr)
             return 1
@@ -631,11 +769,16 @@ def main(argv: list[str] | None = None) -> int:
             responses=responses,
             verify_only=verify_only,
             verbose=args.verbose,
+            reviews=reviews,
+            evidence_root=args.reviews.parent if args.reviews else None,
         )
         all_results.extend(suite_results)
 
     # 4. Reporting
     report_text, structured_data = format_summary_report(all_results)
+    mode = "DEFINITIONS_ONLY" if verify_only else "RESPONSE_CHECKS"
+    structured_data["mode"] = mode
+    report_text = f"Mode: {mode}\n{report_text}"
 
     if args.json:
         print(json.dumps(structured_data, indent=2))

@@ -15,7 +15,7 @@ import { loadContract } from '../src/distribution.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const distResourcesDir = path.resolve(__dirname, '../../../dist/npm/cli/resources');
+const distResourcesDir = path.resolve(process.env.AGENT_TOOLKIT_TEST_DIST || path.resolve(__dirname, '../../../dist/npm/cli'), 'resources');
 
 test('ensureSafeRelativePath enforces containment and rejects path traversal', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atk-test-path-'));

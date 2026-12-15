@@ -499,7 +499,6 @@ def merge_managed_entrypoint_file(target_file: Path, managed_block: str, is_curs
             initial = (
                 "---\n"
                 "description: Agent Toolkit integration and active capabilities\n"
-                "globs: *\n"
                 "alwaysApply: true\n"
                 "---\n\n"
                 + managed_block
@@ -547,16 +546,16 @@ def serialize_specialist_agent(adapter_spec: AdapterSpec, agent_artifact: Resolv
     agent_content = src_path.read_text(encoding="utf-8")
     ag_id = agent_artifact.id
 
+    frontmatter = agent_content.split("---\n", 2)
+    has_header = len(frontmatter) == 3 and not frontmatter[0]
+    metadata = (yaml.safe_load(frontmatter[1]) or {}) if has_header else {}
+    description = metadata.get("description") or f"Specialist agent {ag_id} from Agent Toolkit"
+
     if adapter_spec.name == "cursor":
-        body = agent_content
-        if body.startswith("---\n"):
-            end_fm = body.find("\n---\n", 4)
-            if end_fm != -1:
-                body = body[end_fm + 5:].lstrip("\r\n")
+        body = frontmatter[2].lstrip() if has_header else agent_content
         mdc_content = (
             "---\n"
-            f"description: Specialist Agent Role: {ag_id}\n"
-            "globs: *\n"
+            f"description: {json.dumps(description, ensure_ascii=False)}\n"
             "alwaysApply: false\n"
             "---\n\n"
             + body
@@ -565,11 +564,15 @@ def serialize_specialist_agent(adapter_spec: AdapterSpec, agent_artifact: Resolv
         return PlanFile(rel_destination=dest_rel, source_path=None, content=mdc_content, is_adapter_specific=True)
 
     elif adapter_spec.name == "codex":
-        # Codex agent toml
+        instructions = (
+            f"Read and follow .agent-toolkit/{agent_artifact.canonical_path} for this assignment. "
+            "Resolve toolkit references under .agent-toolkit/ only. If the role is unavailable, "
+            "report the missing contract to the coordinator and stop. Read only task-relevant references."
+        )
         toml_content = (
-            f'name = "{ag_id}"\n'
-            f'description = "Specialist agent {ag_id} from Agent Toolkit"\n'
-            f'instructions = ".agent-toolkit/{agent_artifact.canonical_path}"\n'
+            f'name = {json.dumps(ag_id)}\n'
+            f'description = {json.dumps(description, ensure_ascii=False)}\n'
+            f'developer_instructions = {json.dumps(instructions, ensure_ascii=False)}\n'
         )
         dest_rel = f"{adapter_spec.agent_root}/{ag_id}.toml"
         return PlanFile(rel_destination=dest_rel, source_path=None, content=toml_content, is_adapter_specific=True)
@@ -586,6 +589,10 @@ def serialize_specialist_agent(adapter_spec: AdapterSpec, agent_artifact: Resolv
 
         # Markdown agent definitions for Claude, Gemini CLI, Copilot, OpenCode, Antigravity
         dest_rel = f"{adapter_spec.agent_root}/{ag_id}.md"
+        if adapter_spec.name == "antigravity" and has_header:
+            metadata.update(mainAgent=False, subagent=True)
+            header = yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True)
+            agent_content = f"---\n{header}---\n{frontmatter[2]}"
         if not agent_content.startswith("---\n"):
             wrapped = (
                 "---\n"
@@ -694,6 +701,7 @@ def build_installation_plan(
 
     # Ensure required runtime helper scripts & fixtures are present for installed skills
     skill_runtime_assets = {
+        "ui-ux-design": ["scripts/ui_probe.py"],
         "code-explore": ["scripts/validate_code_exploration.py"],
         "code": ["scripts/validate_code_implementation.py"],
         "career": ["scripts/career/plan_store.py"],
@@ -873,6 +881,14 @@ def build_installation_plan(
                                 if updated_content != skill_content:
                                     skill_content = updated_content
                                     content_modified = True
+
+                        if sk.id in {"ui-ux-design", "web-3d-engineering"}:
+                            skill_content = re.sub(
+                                r"(?<![\w./-])(?=(?:knowledge/ui-ux|agents/ui-ux-design|templates/documents|skills/web-3d-engineering)/)",
+                                ".agent-toolkit/",
+                                skill_content,
+                            )
+                            content_modified = True
 
                         if sk.id == "app-check":
                             pat = re.compile(r"(?<!\.agent-toolkit/)templates/APP-HEALTH-REPORT\.md")

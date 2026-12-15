@@ -14,17 +14,17 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import shutil
 import subprocess
-import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, Set
+
+if __package__:
+    from . import install
+else:
+    import install
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import install
 
 
 def get_git_commit() -> str:
@@ -118,7 +118,7 @@ def compile_distribution(output_dir: Path, version: str = "0.1.0") -> Dict[str, 
     contracts_index: Dict[str, str] = {}
     copied_sources: Set[str] = set()
 
-    dummy_target = Path("/tmp/dummy_project") if os.name != "nt" else Path("C:/dummy_project")
+    dummy_target = output_dir / "planning-target"
 
     # List of combinations: (type, id, has_optional)
     targets_to_compile = []

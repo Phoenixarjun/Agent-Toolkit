@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample renewal</title>
+<style>
+body { font: 1rem/1.5 system-ui; margin: 1rem; color: #20252b; }
+main { max-inline-size: 34rem; overflow-wrap: anywhere; }
+input, button { display: block; font: inherit; max-inline-size: 100%; box-sizing: border-box; padding: .6rem; margin-block: .6rem; }
+:focus-visible { outline: .2rem solid #1642a9; outline-offset: .1rem; }
+</style>
+<main>
+<p>Fictional example. No transaction or network requests.</p>
+<h1>Review renewal</h1>
+<p>$6 per month · <strong>Billed annually</strong></p>
+<p>Sample account reference: DEMO-RENEWAL-INTERNATIONAL-ACCOUNT-01234567890123456789</p>
+<label for="name">Display name</label>
+<input id="name" autocomplete="off">
+<button type="button">Save</button>
+<p role="alert"></p>
+<p role="status"></p>
+</main>
+<script>
+const button = document.querySelector('button');
+const error = document.querySelector('[role=alert]');
+let attempts = 0;
+button.addEventListener('click', () => {
+  attempts += 1;
+  if (attempts === 1) {
+    error.textContent = 'Changes not saved. Your entry is still available.';
+    button.textContent = 'Try again';
+    return;
+  }
+  error.textContent = '';
+  button.textContent = 'Save';
+  document.querySelector('[role=status]').textContent = 'Saved locally for this example';
+});
+</script>
+</html>

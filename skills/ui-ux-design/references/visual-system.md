@@ -20,7 +20,7 @@ Build hierarchy with size, weight, line-height, letter-spacing, and contrast tog
 
 **Font selection rule:** A familiar font is valid when legibility, performance, platform familiarity, international coverage, or dense application UI makes it the better choice. A distinctive font is valid when brand expression materially benefits. Never choose or reject a font solely because other AI agents often use it.
 
-**Minimum:** body text at 16px equivalent, 4.5:1 contrast against background.
+For general reading, start near 16px equivalent. Verify actual script, density, text resizing and readability. Maintain applicable contrast requirements, including 4.5:1 for normal text at WCAG AA.
 
 ## Color System
 
