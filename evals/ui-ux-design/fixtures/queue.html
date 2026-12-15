@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service queue</title>
+<style>
+body { margin: 0; font: 1rem/1.5 system-ui; }
+header { position: sticky; top: 0; z-index: 1; background: #17243d; color: white; padding: 1rem; }
+main { padding: 1rem; }
+label, select { font: inherit; }
+select { padding: .5rem; }
+@media (max-width: 440px) { header { height: 7rem; margin-bottom: -7rem; } }
+</style>
+<header>Service queue · sample data</header>
+<main>
+<label for="severity">Severity</label>
+<select id="severity"><option>All</option><option>Critical</option></select>
+<h1>Incidents</h1>
+<details><summary>Critical · Router A</summary>Link unreachable on the east uplink.</details>
+<details id="resolved"><summary>Resolved · Router B</summary>Service restored.</details>
+</main>
+<script>
+document.getElementById('severity').addEventListener('change', event => {
+  document.getElementById('resolved').hidden = event.target.value === 'Critical';
+});
+</script>
+</html>

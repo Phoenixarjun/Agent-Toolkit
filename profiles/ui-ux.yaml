@@ -1,23 +1,26 @@
-schema_version: "1"
+schema_version: '1'
 name: ui-ux
-description: Compose the UI/UX design, review, and engineering baseline for interface work.
-
+description: Compose the UI/UX design, review, and engineering baseline. References
+  are available for selective loading, not an eager context bundle.
 skills:
   - ui-ux-design
-
+  - web-3d-engineering
 workflows:
   - ui-design-build-review
   - product-showcase
-
 rules:
   - ui-engineering-rules
-
 agents:
   - ui-critic
   - showcase-content-strategist
   - showcase-content-verifier
   - showcase-audience-evaluator
-
+  - product-designer
+  - layout-architect
+  - visual-craft-designer
+  - interaction-motion-designer
+  - cinematic-experience-director
+  - web-3d-engineer
 knowledge:
   - intent-and-archetypes
   - visual-language
@@ -27,10 +30,42 @@ knowledge:
   - anti-generic-ui
   - review-rubric
   - showcase-narrative
-
+  - experience-architecture
+  - layout-patterns
+  - layout-primitives
+  - layout-patterns-presentation
+  - layout-patterns-operations
+  - layout-patterns-analysis
+  - layout-patterns-reading-comparison
+  - cinematic-pattern-index
+  - cinematic-patterns-sequences
+  - cinematic-patterns-shots
+  - cinematic-reasoning
+  - color-craft
+  - design-decision-examples
+  - motion-engineering
+  - motion-pattern-index
+  - motion-patterns-expressive
+  - motion-patterns-feedback
+  - motion-patterns-scroll-gesture
+  - motion-patterns-transitions
+  - motion-reasoning
+  - typography-craft
+  - visual-craft-reasoning
+  - visual-detail-craft
+  - visual-style-index
+  - visual-styles-expressive
+  - visual-styles-material
+  - visual-styles-structured
+  - web-3d-reasoning
+  - web-3d-pattern-index
+  - web-3d-patterns-assets
+  - web-3d-patterns-scene
+  - web-3d-patterns-runtime
+  - web-3d-engineering-details
+  - design-criticism
 forms:
   - UI-DESIGN-INTAKE
-
 templates:
   - DESIGN-BRIEF
   - DESIGN-REVIEW

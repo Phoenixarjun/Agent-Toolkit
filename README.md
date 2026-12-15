@@ -43,7 +43,8 @@ The examples below show what the toolkit does. This is a **curated showcase**, n
 | **[TDD](docs/skills/tdd.md)** | Build in test-first slices, challenge weak tests, and verify real runtime behavior. |
 | **[Code Review](docs/skills/code-review.md)** | Judge a change against intent, correctness, risk, and the complete Git diff before commit. |
 | **[Security Audit](docs/skills/security-audit.md)** | Perform risk-calibrated, independently checked security assessment without fixing code. |
-| **[UI/UX Design](docs/skills/ui-ux-design.md)** | Design and validate interfaces around product intent, usability, and a coherent visual system. |
+| **[UI/UX Design](docs/skills/ui-ux-design.md)** | Design, audit and implement interfaces with scoped specialist input and rendered review. |
+| **[Web 3D Engineering](docs/skills/web-3d-engineering.md)** | Plan and verify spatial interactions, assets, performance and accessible fallbacks. |
 | **[Tune](docs/skills/tune.md)** | Adapt an installed skill to a developer's preferences without weakening core guarantees. |
 | **[Teach](docs/skills/teach.md)** | Turn explanations into adaptive learning, practice, and demonstrated understanding. |
 | **[Research](docs/skills/research.md)** | Investigate questions with traceable evidence, bounded delegation, and reproducible reports. |

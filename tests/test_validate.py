@@ -16,11 +16,12 @@ class ValidateDiscoveryTests(unittest.TestCase):
     def test_canonical_skills_discovered_count(self):
         """Ensure canonical skill discovery finds exactly the authoritative skills in skills/*/SKILL.md."""
         skill_paths = sorted((self.root / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(skill_paths), 16)
+        self.assertEqual(len(skill_paths), 17)
         skill_names = [p.parent.name for p in skill_paths]
         self.assertIn("code-review", skill_names)
         self.assertIn("career", skill_names)
         self.assertIn("visualize", skill_names)
+        self.assertIn("web-3d-engineering", skill_names)
         self.assertIn("security-audit", skill_names)
 
     def test_adapter_and_installed_skills_excluded(self):

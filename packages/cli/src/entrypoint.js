@@ -7,7 +7,6 @@ export function mergeManagedEntrypointFile(existingContent, managedBlock, isCurs
       return (
         '---\n' +
         'description: Agent Toolkit integration and active capabilities\n' +
-        'globs: *\n' +
         'alwaysApply: true\n' +
         '---\n\n' +
         managedBlock +
