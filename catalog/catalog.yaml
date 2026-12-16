@@ -1,4 +1,5 @@
 schema_version: "1"
+execution_graphs: catalog/execution-graphs.yaml
 
 skills:
   - id: web-3d-engineering

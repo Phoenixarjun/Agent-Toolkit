@@ -28,3 +28,12 @@ jobs:
       - run: node --test web-app/visualize/tests/*.test.mjs
       - run: python scripts/compile_distribution.py
       - run: node --test packages/cli/tests/*.test.mjs
+
+  website-preview:
+    needs: validate
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    uses: ./.github/workflows/notify-site.yml
+    with:
+      event: toolkit-source-validated
+    secrets:
+      TOOLKIT_SITE_APP_PRIVATE_KEY: ${{ secrets.TOOLKIT_SITE_APP_PRIVATE_KEY }}

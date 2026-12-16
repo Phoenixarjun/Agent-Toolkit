@@ -1,0 +1,689 @@
+schema_version: 1
+skills:
+  web-3d-engineering:
+    nodes:
+      - {"id":"intent","kind":"entry","title":"Establish visual and interaction truth","detail":"Define what users need to inspect or manipulate and where fallback is required."}
+      - {"id":"approach","kind":"decision","title":"Choose the simplest medium","detail":"Consider static, DOM, video, native 3D and WebGL against evidence and constraints."}
+      - {"id":"scope","kind":"decision","title":"Confirm output authority","detail":"Set report, prototype, or implementation scope before producing assets."}
+      - {"id":"plan","kind":"stage","title":"Plan the scene and fallback","detail":"Specify assets, interaction, camera, lifecycle and fallback behavior as relevant."}
+      - {"id":"render","kind":"verification","title":"Verify authorized rendered work","detail":"Inspect the actual scene, devices and non-3D fallback."}
+      - {"id":"out","kind":"output","title":"Return plans or verified results","detail":"State what was observed and any remaining runtime limits."}
+    edges:
+      - {"from":"intent","to":"approach","kind":"sequence"}
+      - {"from":"approach","to":"scope","kind":"sequence"}
+      - {"from":"scope","to":"plan","kind":"conditional","label":"Prototype or build allowed"}
+      - {"from":"scope","to":"out","kind":"conditional","label":"Report only"}
+      - {"from":"plan","to":"render","kind":"sequence"}
+      - {"from":"render","to":"plan","kind":"feedback","label":"Correct an observed defect"}
+      - {"from":"render","to":"out","kind":"sequence"}
+  code-review:
+    nodes:
+      - {"id":"intent","kind":"entry","title":"Confirm candidate and intent","detail":"Pin the exact candidate, scope, baseline and change purpose."}
+      - {"id":"review","kind":"verification","title":"Trace affected behavior","detail":"Inspect runtime behavior, callers, side effects and evidence."}
+      - {"id":"decision","kind":"decision","title":"Classify the evidence","detail":"Choose pass, confirmation, fix or blocked based on the candidate."}
+      - {"id":"out","kind":"output","title":"Return prioritized findings","detail":"Report concrete evidence and remaining checks."}
+    edges:
+      - {"from":"intent","to":"review","kind":"sequence"}
+      - {"from":"review","to":"decision","kind":"sequence"}
+      - {"from":"decision","to":"out","kind":"conditional","label":"Review outcome"}
+      - {"from":"decision","to":"intent","kind":"feedback","label":"Candidate changed; re-pin and review"}
+  intent-capture:
+    nodes:
+      - {"id":"route","kind":"entry","title":"Choose the intent path","detail":"Route to direct acceptance, clarification, or discovery."}
+      - {"id":"discover","kind":"stage","title":"Recover facts and decisions","detail":"Inspect authorized context and resolve consequential gaps."}
+      - {"id":"criteria","kind":"stage","title":"Define acceptance and scope","detail":"Record desired behavior, boundaries, exclusions and approval state."}
+      - {"id":"ready","kind":"decision","title":"Validate readiness","detail":"Confirm the intent is actionable and unambiguous for the next step."}
+      - {"id":"out","kind":"output","title":"Return intent or blockers","detail":"Provide a ready contract or state the unresolved information."}
+    edges:
+      - {"from":"route","to":"criteria","kind":"conditional","label":"Direct"}
+      - {"from":"route","to":"discover","kind":"conditional","label":"Clarify or discover"}
+      - {"from":"discover","to":"criteria","kind":"sequence"}
+      - {"from":"criteria","to":"ready","kind":"sequence"}
+      - {"from":"ready","to":"discover","kind":"feedback","label":"Material gap remains"}
+      - {"from":"ready","to":"out","kind":"conditional","label":"Ready or cannot resolve"}
+  grill-me:
+    nodes:
+      - {"id":"mode","kind":"entry","title":"Choose the questioning mode","detail":"Distinguish discovering, clarifying, and challenging a decision."}
+      - {"id":"evidence","kind":"stage","title":"Inspect available evidence","detail":"Answer recoverable facts before asking the user."}
+      - {"id":"question","kind":"stage","title":"Ask one consequential question","detail":"Wait for the user's answer and update the decision record."}
+      - {"id":"ready","kind":"decision","title":"Check remaining uncertainty","detail":"Decide whether another question can materially improve readiness."}
+      - {"id":"out","kind":"output","title":"Return decisions and unresolved items","detail":"Stop when ready, deferred or at the question budget."}
+    edges:
+      - {"from":"mode","to":"evidence","kind":"sequence"}
+      - {"from":"evidence","to":"ready","kind":"sequence"}
+      - {"from":"ready","to":"question","kind":"conditional","label":"Consequential question remains"}
+      - {"from":"question","to":"ready","kind":"feedback","label":"Record the answer"}
+      - {"from":"ready","to":"out","kind":"conditional","label":"Ready, deferred or budget reached"}
+  ui-ux-design:
+    nodes:
+      - {"id":"request","kind":"entry","title":"Receive the design request","detail":"The coordinator identifies audience, operation, authority and the affected interface.","source":"1-normalize-the-request-and-route-once"}
+      - {"id":"route","kind":"decision","title":"Route by intent and scope","detail":"Select the smallest appropriate design path and keep one coordinator."}
+      - {"id":"direct","kind":"stage","title":"Apply the relevant procedure","detail":"Use only the necessary knowledge for a focused change or bounded audit."}
+      - {"id":"delivery","kind":"specialist","title":"Run UI design and delivery","detail":"Material ordinary UI work enters the UI Design, Build and Review workflow.","workflow":"ui-design-build-review"}
+      - {"id":"showcase","kind":"specialist","title":"Run the Showcase workflow","detail":"Product marketing, portfolios, and substantial narrative work use Product Showcase.","workflow":"product-showcase"}
+      - {"id":"member","kind":"stage","title":"Complete the assigned slice","detail":"If a parent workflow called the skill, use the assigned procedure directly."}
+      - {"id":"review","kind":"verification","title":"Check available evidence","detail":"Verify authorized renders where applicable, or state the limits of a concept or audit."}
+      - {"id":"out","kind":"output","title":"Return the scoped outcome","detail":"Report what was decided or verified and any remaining authorization decision."}
+    edges:
+      - {"from":"request","to":"route","kind":"sequence"}
+      - {"from":"route","to":"direct","kind":"conditional","label":"Focused work or bounded audit"}
+      - {"from":"route","to":"delivery","kind":"conditional","label":"Material ordinary interface"}
+      - {"from":"route","to":"showcase","kind":"conditional","label":"Showcase or portfolio"}
+      - {"from":"route","to":"member","kind":"conditional","label":"Invoked by a parent"}
+      - {"from":"direct","to":"review","kind":"sequence"}
+      - {"from":"member","to":"review","kind":"sequence"}
+      - {"from":"delivery","to":"out","kind":"sequence"}
+      - {"from":"showcase","to":"out","kind":"sequence"}
+      - {"from":"review","to":"out","kind":"sequence"}
+  problem-to-solution:
+    nodes:
+      - {"id":"frame","kind":"entry","title":"Anchor the problem","detail":"Use outcome, constraints, stakeholders, and the actual cost of the problem."}
+      - {"id":"clarify","kind":"specialist","title":"Resolve consequential ambiguity","detail":"Retrieve evidence first and use a bounded question only when necessary.","skill":"grill-me"}
+      - {"id":"options","kind":"stage","title":"Diverge and filter options","detail":"Compare genuinely different options against hard constraints."}
+      - {"id":"compare","kind":"verification","title":"Challenge the shortlist","detail":"Examine evidence, hidden assumptions, risks and feasibility."}
+      - {"id":"hybrid","kind":"stage","title":"Develop a justified hybrid","detail":"Combine options only when it resolves a real tradeoff."}
+      - {"id":"out","kind":"output","title":"Recommend, defer, or stop","detail":"Explain the decision and remaining evidence."}
+    edges:
+      - {"from":"frame","to":"clarify","kind":"conditional","label":"Missing decision changes scope"}
+      - {"from":"frame","to":"options","kind":"conditional","label":"Brief grounded"}
+      - {"from":"clarify","to":"options","kind":"sequence"}
+      - {"from":"options","to":"compare","kind":"sequence"}
+      - {"from":"compare","to":"hybrid","kind":"conditional","label":"Hybrid has real upside"}
+      - {"from":"hybrid","to":"compare","kind":"feedback","label":"Re-evaluate revised option"}
+      - {"from":"compare","to":"out","kind":"sequence"}
+  tdd:
+    nodes:
+      - {"id":"slice","kind":"entry","title":"Choose a behavior slice","detail":"Select a behavior with an observable acceptance result."}
+      - {"id":"red","kind":"verification","title":"Observe a meaningful failure","detail":"Write and run the smallest relevant test; inspect why it fails."}
+      - {"id":"green","kind":"stage","title":"Implement the behavior","detail":"Change source until the test passes for the intended reason."}
+      - {"id":"checks","kind":"verification","title":"Run appropriate checks","detail":"Check the slice, its regressions, and runtime behavior where warranted."}
+      - {"id":"out","kind":"output","title":"Report verification","detail":"Record observed result, failures and escalations."}
+    edges:
+      - {"from":"slice","to":"red","kind":"sequence"}
+      - {"from":"red","to":"green","kind":"conditional","label":"Fails for the right reason"}
+      - {"from":"red","to":"slice","kind":"feedback","label":"Wrong failure or wrong test"}
+      - {"from":"green","to":"checks","kind":"sequence"}
+      - {"from":"checks","to":"green","kind":"feedback","label":"Fix and rerun checks"}
+      - {"from":"checks","to":"slice","kind":"feedback","label":"Next behavior slice"}
+      - {"from":"checks","to":"out","kind":"conditional","label":"Complete or escalate"}
+  security-audit:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Establish audit boundaries","detail":"Confirm scope, authority, evidence access and requested assurance."}
+      - {"id":"route","kind":"decision","title":"Check isolation and evidence","detail":"Decide whether full independent assurance is possible."}
+      - {"id":"workflow","kind":"specialist","title":"Run the Security Audit workflow","detail":"Use the bounded authority, trust, coverage and verification roles.","workflow":"security-audit"}
+      - {"id":"limited","kind":"limited","title":"Report preliminary evidence","detail":"Explain reduced assurance when isolation or evidence is unavailable."}
+      - {"id":"out","kind":"output","title":"Return the audit decision","detail":"State observed findings, severity, confidence and next ownership."}
+    edges:
+      - {"from":"scope","to":"route","kind":"sequence"}
+      - {"from":"route","to":"workflow","kind":"conditional","label":"Full assessment permitted"}
+      - {"from":"route","to":"limited","kind":"conditional","label":"Only preliminary work supported"}
+      - {"from":"workflow","to":"out","kind":"sequence"}
+      - {"from":"limited","to":"out","kind":"sequence"}
+  tune:
+    nodes:
+      - {"id":"pin","kind":"entry","title":"Pin current agent behavior","detail":"Identify the installed capability, intended result and observable behavior."}
+      - {"id":"route","kind":"decision","title":"Classify the change","detail":"Distinguish explicit no-change, personal preferences, fork or general defect."}
+      - {"id":"proposal","kind":"stage","title":"Propose a targeted adjustment","detail":"Choose the smallest appropriate configuration or capability change."}
+      - {"id":"verify","kind":"verification","title":"Evaluate and apply approved changes","detail":"Verify observed behavior in the chosen boundary."}
+      - {"id":"out","kind":"output","title":"Return the result","detail":"Record no change, verified behavior, or the verification limitation."}
+    edges:
+      - {"from":"pin","to":"route","kind":"sequence"}
+      - {"from":"route","to":"out","kind":"conditional","label":"No change or insufficient evidence"}
+      - {"from":"route","to":"proposal","kind":"conditional","label":"Change justified"}
+      - {"from":"proposal","to":"verify","kind":"conditional","label":"Approved"}
+      - {"from":"verify","to":"out","kind":"sequence"}
+  teach:
+    nodes:
+      - {"id":"mode","kind":"entry","title":"Select the learning mode","detail":"Choose explanation, deep dive, practice, or mastery checks."}
+      - {"id":"explain","kind":"stage","title":"Teach the targeted concept","detail":"Start from the learner's current understanding."}
+      - {"id":"practice","kind":"stage","title":"Wait for a real attempt","detail":"Use a scoped exercise when the learner chooses practice."}
+      - {"id":"check","kind":"verification","title":"Check actual understanding","detail":"Distinguish demonstrated progress from untested recall."}
+      - {"id":"out","kind":"output","title":"Summarize progress and next steps","detail":"Deliver the current learning result and open questions."}
+    edges:
+      - {"from":"mode","to":"explain","kind":"conditional","label":"Explanation or deep dive"}
+      - {"from":"mode","to":"practice","kind":"conditional","label":"Practice or mastery"}
+      - {"from":"explain","to":"check","kind":"sequence"}
+      - {"from":"practice","to":"check","kind":"conditional","label":"Attempt received"}
+      - {"from":"check","to":"explain","kind":"feedback","label":"Diagnose and re-explain"}
+      - {"from":"check","to":"out","kind":"conditional","label":"Coverage sufficient"}
+  research:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Bound the research request","detail":"Identify the decision, evidence burden and allowed scope."}
+      - {"id":"route","kind":"decision","title":"Choose research depth","detail":"Focused checks can run directly; broader work may need independent lanes."}
+      - {"id":"direct","kind":"stage","title":"Check focused primary evidence","detail":"Answer the narrow question with attributed evidence."}
+      - {"id":"workflow","kind":"specialist","title":"Coordinate independent research","detail":"Use scoped scouts, coverage critique and verification when supported.","workflow":"research"}
+      - {"id":"out","kind":"output","title":"Reconcile and answer","detail":"Validate material claims and report evidence limits."}
+    edges:
+      - {"from":"scope","to":"route","kind":"sequence"}
+      - {"from":"route","to":"direct","kind":"conditional","label":"Focused or limited runtime"}
+      - {"from":"route","to":"workflow","kind":"conditional","label":"Standard or deep with suitable runtime"}
+      - {"from":"direct","to":"out","kind":"sequence"}
+      - {"from":"workflow","to":"out","kind":"sequence"}
+  code-explore:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Pin the target and effort","detail":"Confirm the concrete question, exact revision and requested depth."}
+      - {"id":"trace","kind":"stage","title":"Trace in both directions","detail":"Read entrypoints and consumers to establish directly affected paths."}
+      - {"id":"parallel","kind":"specialist","title":"Delegate scoped exploration","detail":"Use the companion workflow for useful isolated path and contract work.","workflow":"code-impact-exploration"}
+      - {"id":"check","kind":"verification","title":"Challenge coverage and findings","detail":"Verify ownership, contracts and evidence for material claims."}
+      - {"id":"out","kind":"output","title":"Return scoped impact","detail":"Provide verified paths, unknowns and a bounded handoff."}
+    edges:
+      - {"from":"scope","to":"trace","kind":"sequence"}
+      - {"from":"trace","to":"parallel","kind":"conditional","label":"Depth and runtime justify it"}
+      - {"from":"trace","to":"check","kind":"conditional","label":"Direct investigation"}
+      - {"from":"parallel","to":"check","kind":"sequence"}
+      - {"from":"check","to":"trace","kind":"feedback","label":"Material boundary missing"}
+      - {"from":"check","to":"out","kind":"sequence"}
+  code:
+    nodes:
+      - {"id":"intent","kind":"entry","title":"Ground intent and baseline","detail":"Confirm the authorized change, acceptance conditions and current state."}
+      - {"id":"build","kind":"stage","title":"Implement and integrate","detail":"Build the scoped change and reconcile dependencies."}
+      - {"id":"test","kind":"decision","title":"Choose post-build checks","detail":"Select relevant TDD or direct verification."}
+      - {"id":"tdd","kind":"specialist","title":"Run behavior tests","detail":"Verify the implemented behavior with meaningful focused tests.","skill":"tdd"}
+      - {"id":"verify","kind":"verification","title":"Verify the integrated candidate","detail":"Run applicable checks against the same exact revision."}
+      - {"id":"review","kind":"specialist","title":"Review the candidate","detail":"Look for concrete regressions and evidence gaps.","skill":"code-review"}
+      - {"id":"out","kind":"output","title":"Return the delivery result","detail":"Report implemented scope, verification and unresolved gates."}
+    edges:
+      - {"from":"intent","to":"build","kind":"sequence"}
+      - {"from":"build","to":"test","kind":"sequence"}
+      - {"from":"test","to":"tdd","kind":"conditional","label":"Applicable test work"}
+      - {"from":"test","to":"verify","kind":"conditional","label":"Direct verification"}
+      - {"from":"tdd","to":"verify","kind":"sequence"}
+      - {"from":"verify","to":"review","kind":"conditional","label":"Candidate evidence ready"}
+      - {"from":"verify","to":"build","kind":"feedback","label":"Bounded verification correction"}
+      - {"from":"review","to":"build","kind":"feedback","label":"Scoped review fix"}
+      - {"from":"review","to":"out","kind":"conditional","label":"Decision reached"}
+  app-check:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Define the health question","detail":"Inspect available context and recover consequential missing inputs."}
+      - {"id":"route","kind":"decision","title":"Choose assessment mode","detail":"Use delegated investigation when isolation and scope justify it."}
+      - {"id":"direct","kind":"stage","title":"Investigate the application","detail":"Gather relevant quality and runtime evidence within the current context."}
+      - {"id":"workflow","kind":"specialist","title":"Run the assessment workflow","detail":"Delegate only warranted investigation lanes.","workflow":"application-health-assessment"}
+      - {"id":"challenge","kind":"verification","title":"Challenge the conclusions","detail":"Check evidence gaps and counterexamples before reporting."}
+      - {"id":"out","kind":"output","title":"Report the assessment","detail":"Return findings, observed coverage, and next ownership."}
+    edges:
+      - {"from":"scope","to":"route","kind":"sequence"}
+      - {"from":"route","to":"direct","kind":"conditional","label":"Focused direct assessment"}
+      - {"from":"route","to":"workflow","kind":"conditional","label":"Useful isolated lanes"}
+      - {"from":"direct","to":"challenge","kind":"sequence"}
+      - {"from":"workflow","to":"out","kind":"sequence"}
+      - {"from":"challenge","to":"out","kind":"sequence"}
+  product-reality:
+    nodes:
+      - {"id":"context","kind":"entry","title":"Establish the product context","detail":"Recover audience, real jobs, evidence, constraints and claim boundaries."}
+      - {"id":"evidence","kind":"decision","title":"Decide what needs validation","detail":"Use research or scoped questions when information changes the product decision."}
+      - {"id":"investigate","kind":"specialist","title":"Resolve material uncertainties","detail":"Gather evidence or a user-owned decision only as required.","skill":"research"}
+      - {"id":"challenge","kind":"verification","title":"Challenge the product thesis","detail":"Assess user outcomes, competitive alternatives and credible failure modes."}
+      - {"id":"out","kind":"output","title":"Return the decision and limits","detail":"Make the conclusion traceable and qualify untested hypotheses."}
+    edges:
+      - {"from":"context","to":"evidence","kind":"sequence"}
+      - {"from":"evidence","to":"investigate","kind":"conditional","label":"Evidence or decision missing"}
+      - {"from":"evidence","to":"challenge","kind":"conditional","label":"Enough grounding"}
+      - {"from":"investigate","to":"challenge","kind":"sequence"}
+      - {"from":"challenge","to":"out","kind":"sequence"}
+  visualize:
+    nodes:
+      - {"id":"intent","kind":"entry","title":"Define the graph's purpose","detail":"Pin the audience, system, source revision and level of detail."}
+      - {"id":"scope","kind":"decision","title":"Choose exploration depth","detail":"Select a focused model or scoped delegation."}
+      - {"id":"model","kind":"stage","title":"Build the model and journeys","detail":"Represent evidence-backed paths and add drill-downs where useful."}
+      - {"id":"workflow","kind":"specialist","title":"Coordinate graph investigation","detail":"Use isolated explorers and verifiers where warranted.","workflow":"visualize"}
+      - {"id":"verify","kind":"verification","title":"Validate graph and interactions","detail":"Verify graph fidelity and investigate suspected failure only when justified."}
+      - {"id":"out","kind":"output","title":"Deliver the visual explanation","detail":"Include source links and explicit evidence limitations."}
+    edges:
+      - {"from":"intent","to":"scope","kind":"sequence"}
+      - {"from":"scope","to":"model","kind":"conditional","label":"Focused scope"}
+      - {"from":"scope","to":"workflow","kind":"conditional","label":"Delegated investigation"}
+      - {"from":"workflow","to":"model","kind":"sequence"}
+      - {"from":"model","to":"verify","kind":"sequence"}
+      - {"from":"verify","to":"model","kind":"feedback","label":"Correct a verified mismatch"}
+      - {"from":"verify","to":"out","kind":"sequence"}
+  career:
+    nodes:
+      - {"id":"request","kind":"entry","title":"Route the career request","detail":"Pick the workflow for the user's actual goal. A bare request opens the transition plan."}
+      - {"id":"plan","kind":"specialist","title":"Career plan","detail":"Create, audit, import or review the plan.","workflow":"career-plan"}
+      - {"id":"transition","kind":"specialist","title":"Career transition","detail":"Continue eligible work from an active plan.","workflow":"career-transition"}
+      - {"id":"presence","kind":"specialist","title":"Professional presence","detail":"Audit or improve public profile surfaces.","workflow":"career-presence"}
+      - {"id":"jobs","kind":"specialist","title":"Job search","detail":"Find roles or evaluate supplied role descriptions.","workflow":"career-job-search"}
+      - {"id":"company","kind":"specialist","title":"Company investigation","detail":"Research a company for a career decision.","workflow":"career-company"}
+      - {"id":"apply","kind":"specialist","title":"Application materials","detail":"Prepare evidence-backed application drafts.","workflow":"career-application"}
+      - {"id":"interview","kind":"specialist","title":"Interview preparation","detail":"Prepare, run a mock, or build an offline quiz.","workflow":"career-interview"}
+      - {"id":"offer","kind":"specialist","title":"Offer assessment","detail":"Compare offers and prepare optional negotiation points.","workflow":"career-offer"}
+      - {"id":"projects","kind":"specialist","title":"Project portfolio","detail":"Evaluate, improve or suggest portfolio projects.","workflow":"career-projects"}
+      - {"id":"github","kind":"specialist","title":"GitHub profile","detail":"Audit or improve the requested GitHub profile.","workflow":"career-github-profile"}
+      - {"id":"profile","kind":"specialist","title":"LinkedIn profile","detail":"Audit or improve the requested LinkedIn sections.","workflow":"career-linkedin-profile"}
+      - {"id":"research","kind":"specialist","title":"Content research","detail":"Find or investigate evidence-backed topics.","workflow":"career-content-research"}
+      - {"id":"blog","kind":"specialist","title":"Blog writing","detail":"Prepare an article draft from a supported topic.","workflow":"career-blog"}
+      - {"id":"post","kind":"specialist","title":"LinkedIn content","detail":"Prepare a reviewed post for manual publishing.","workflow":"career-linkedin-content"}
+      - {"id":"extension","kind":"specialist","title":"Extending the workflow","detail":"Compose supported roles for other scoped tasks.","workflow":"career-extension"}
+    edges:
+      - {"from":"request","to":"plan","kind":"conditional","label":"Planning"}
+      - {"from":"request","to":"transition","kind":"conditional","label":"Bare or transition"}
+      - {"from":"request","to":"presence","kind":"conditional","label":"Presence"}
+      - {"from":"request","to":"jobs","kind":"conditional","label":"Job search"}
+      - {"from":"request","to":"company","kind":"conditional","label":"Company"}
+      - {"from":"request","to":"apply","kind":"conditional","label":"Application"}
+      - {"from":"request","to":"interview","kind":"conditional","label":"Interview"}
+      - {"from":"request","to":"offer","kind":"conditional","label":"Offer"}
+      - {"from":"request","to":"projects","kind":"conditional","label":"Projects"}
+      - {"from":"request","to":"github","kind":"conditional","label":"GitHub"}
+      - {"from":"request","to":"profile","kind":"conditional","label":"LinkedIn profile"}
+      - {"from":"request","to":"research","kind":"conditional","label":"Content research"}
+      - {"from":"request","to":"blog","kind":"conditional","label":"Article"}
+      - {"from":"request","to":"post","kind":"conditional","label":"LinkedIn post"}
+      - {"from":"request","to":"extension","kind":"conditional","label":"Other scoped task"}
+workflows:
+  implementation-review-loop:
+    nodes:
+      - {"id":"intent","kind":"entry","title":"Confirm intent","detail":"Freeze scope, acceptance criteria, and the candidate baseline."}
+      - {"id":"tasks","kind":"stage","title":"Plan the task graph","detail":"Assign bounded owners and order dependent tasks."}
+      - {"id":"build","kind":"specialist","title":"Build and integrate","detail":"Builder implements assigned work, then integrates the proposed change.","agent":"code-builder"}
+      - {"id":"tests","kind":"decision","title":"Post-build test decision","detail":"Apply TDD only when applicable to the implemented behavior."}
+      - {"id":"tdd","kind":"specialist","title":"Exercise changed behavior","detail":"Run focused regression tests after integration.","skill":"tdd"}
+      - {"id":"verify","kind":"verification","title":"Verify the candidate","detail":"Verify the integrated revision and its acceptance evidence.","agent":"code-verifier"}
+      - {"id":"review","kind":"verification","title":"Review the evidence","detail":"Review the same revision and classify outstanding findings.","skill":"code-review"}
+      - {"id":"out","kind":"output","title":"Report decision","detail":"Report acceptance, unresolved findings, or the blocking condition."}
+    edges:
+      - {"from":"intent","to":"tasks","kind":"sequence"}
+      - {"from":"tasks","to":"build","kind":"sequence"}
+      - {"from":"build","to":"tests","kind":"sequence"}
+      - {"from":"tests","to":"tdd","kind":"conditional","label":"Applicable tests"}
+      - {"from":"tests","to":"verify","kind":"conditional","label":"Direct verification"}
+      - {"from":"tdd","to":"verify","kind":"sequence"}
+      - {"from":"verify","to":"review","kind":"conditional","label":"Evidence ready"}
+      - {"from":"verify","to":"build","kind":"feedback","label":"Bounded correction"}
+      - {"from":"review","to":"build","kind":"feedback","label":"Correction authorized"}
+      - {"from":"review","to":"out","kind":"conditional","label":"Decision reached"}
+  ui-design-build-review:
+    nodes:
+      - {"id":"route","kind":"entry","title":"Discover and route","detail":"The coordinator freezes scope, mode, evidence and write authority.","source":"stage-1--discovery-route-and-authorization"}
+      - {"id":"experience","kind":"specialist","title":"Validate the experience","detail":"The Product Designer establishes user jobs, priorities and evidence needs.","source":"stage-2--design-intelligence--experience-validity","agent":"product-designer"}
+      - {"id":"layout","kind":"specialist","title":"Set the layout direction","detail":"The Layout Architect works from the approved experience fragment.","source":"stage-3--layout-and-direction","agent":"layout-architect"}
+      - {"id":"craft","kind":"decision","title":"Choose specialist input","detail":"The coordinator can combine relevant roles. Each receives only its scoped brief and references, and no role runs by default."}
+      - {"id":"visual","kind":"specialist","title":"Visual craft","detail":"Develop the visual system when hierarchy, type, color or material direction needs it.","agent":"visual-craft-designer"}
+      - {"id":"motion","kind":"specialist","title":"Interaction and motion","detail":"Map consequential interaction, state and motion to a functional contract.","agent":"interaction-motion-designer"}
+      - {"id":"cinema","kind":"specialist","title":"Cinematic direction","detail":"Use when sequential visual storytelling has a justified purpose and fallback.","agent":"cinematic-experience-director"}
+      - {"id":"spatial","kind":"specialist","title":"Web 3D engineering","detail":"Use when spatial behavior has a justified purpose, available tools and fallback.","skill":"web-3d-engineering","agent":"web-3d-engineer"}
+      - {"id":"select","kind":"decision","title":"Freeze direction and authority","detail":"Synthesize the direction. Experimental paths may require the user's selection. Check write authorization separately."}
+      - {"id":"wait","kind":"limited","title":"Report or await selection","detail":"A concept can end with a report. Pending selection or missing authorization prevents a product build."}
+      - {"id":"build","kind":"stage","title":"Build the authorized slice","detail":"Implement only the approved bounds and preserve the working foundation.","skill":"code","source":"stage-4--authorized-vertical-slice"}
+      - {"id":"audit","kind":"verification","title":"Inspect existing evidence","detail":"Read-only audit skips experience design, layout, and implementation. Record evidence limits.","source":"read-only-audit-route"}
+      - {"id":"render","kind":"verification","title":"Inspect the rendered result","detail":"Check actual mobile and desktop states, accessibility and interactions.","source":"stage-5--rendered-inspection"}
+      - {"id":"critic","kind":"specialist","title":"Independent UI critique","detail":"When rendered evidence and isolation are available, pass the scoped brief and visible evidence first.","source":"stage-6--independent-criticism-and-bounded-refinement","agent":"ui-critic"}
+      - {"id":"decision","kind":"decision","title":"Reconcile findings","detail":"The coordinator chooses a bounded correction only for an authorized build with eligible defects."}
+      - {"id":"out","kind":"output","title":"Report outcome and limits","detail":"State coverage, findings, and verified outcome or unavailable evidence."}
+    edges:
+      - {"from":"route","to":"experience","kind":"conditional","label":"Material design"}
+      - {"from":"route","to":"audit","kind":"conditional","label":"Read-only audit"}
+      - {"from":"route","to":"build","kind":"conditional","label":"Approved Showcase handoff"}
+      - {"from":"experience","to":"layout","kind":"sequence"}
+      - {"from":"layout","to":"craft","kind":"sequence"}
+      - {"from":"craft","to":"visual","kind":"conditional","label":"Visual direction needed"}
+      - {"from":"craft","to":"motion","kind":"conditional","label":"Interaction changed"}
+      - {"from":"craft","to":"cinema","kind":"conditional","label":"Sequential storytelling"}
+      - {"from":"craft","to":"spatial","kind":"conditional","label":"Spatial work justified"}
+      - {"from":"craft","to":"select","kind":"conditional","label":"No specialist needed"}
+      - {"from":"visual","to":"select","kind":"sequence"}
+      - {"from":"motion","to":"select","kind":"sequence"}
+      - {"from":"cinema","to":"select","kind":"sequence"}
+      - {"from":"spatial","to":"select","kind":"sequence"}
+      - {"from":"select","to":"wait","kind":"conditional","label":"Concept or selection pending"}
+      - {"from":"select","to":"build","kind":"conditional","label":"Write scope authorized"}
+      - {"from":"build","to":"render","kind":"sequence"}
+      - {"from":"render","to":"critic","kind":"conditional","label":"Evidence and isolation available"}
+      - {"from":"render","to":"decision","kind":"conditional","label":"Record unavailable review"}
+      - {"from":"audit","to":"critic","kind":"conditional","label":"Existing render and isolation"}
+      - {"from":"audit","to":"out","kind":"conditional","label":"Source-limited report"}
+      - {"from":"critic","to":"decision","kind":"sequence"}
+      - {"from":"decision","to":"out","kind":"conditional","label":"Audit, accepted, or stop"}
+      - {"from":"decision","to":"build","kind":"feedback","label":"Authorized build; within refinement budget"}
+  problem-to-solution:
+    nodes:
+      - {"id":"start","kind":"entry","title":"Frame the opportunity","detail":"Capture the goal, current state and the real constraint."}
+      - {"id":"clarify","kind":"specialist","title":"Resolve a blocking question","detail":"Use discovery or a bounded question when the missing answer changes the decision.","skill":"grill-me"}
+      - {"id":"evidence","kind":"stage","title":"Ground the brief","detail":"Gather enough real evidence to define the outcome and constraints."}
+      - {"id":"options","kind":"stage","title":"Generate alternatives","detail":"Generate meaningfully different concepts tied to the opportunity."}
+      - {"id":"checkpoint","kind":"decision","title":"Confirm what to evaluate","detail":"Align on the decision before committing to deeper comparison."}
+      - {"id":"research","kind":"specialist","title":"Investigate material unknowns","detail":"Run only the relevant evidence lanes, independently where appropriate.","skill":"research"}
+      - {"id":"challenge","kind":"verification","title":"Compare feasibility and risks","detail":"Test assumptions, hard constraints and plausible failure modes."}
+      - {"id":"hybrid","kind":"stage","title":"Synthesize a justified hybrid","detail":"Combine options only when it adds a real advantage."}
+      - {"id":"result","kind":"output","title":"Decide or defer","detail":"Record a recommendation or evidence gap and the next authorized action."}
+    edges:
+      - {"from":"start","to":"clarify","kind":"conditional","label":"Blocking ambiguity"}
+      - {"from":"start","to":"evidence","kind":"conditional","label":"Enough context"}
+      - {"from":"clarify","to":"evidence","kind":"sequence"}
+      - {"from":"evidence","to":"options","kind":"sequence"}
+      - {"from":"options","to":"checkpoint","kind":"sequence"}
+      - {"from":"checkpoint","to":"research","kind":"conditional","label":"Needs stronger evidence"}
+      - {"from":"checkpoint","to":"challenge","kind":"conditional","label":"Evidence sufficient"}
+      - {"from":"research","to":"challenge","kind":"sequence"}
+      - {"from":"challenge","to":"hybrid","kind":"conditional","label":"Real combined advantage"}
+      - {"from":"hybrid","to":"challenge","kind":"feedback","label":"Reassess the new option"}
+      - {"from":"challenge","to":"result","kind":"conditional","label":"Decision or uncertainty"}
+  security-audit:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Check permission and scope","detail":"Establish authorized targets, audit boundaries, and runtime assurance."}
+      - {"id":"map","kind":"stage","title":"Map assets and invariants","detail":"Pin evidence, ownership, and security boundaries."}
+      - {"id":"authority","kind":"specialist","title":"Review authority paths","detail":"Independently inspect authority and trust decisions.","agent":"security-authority-investigator"}
+      - {"id":"trust","kind":"specialist","title":"Review trust paths","detail":"Independently inspect trust transitions and their supporting evidence.","agent":"security-trust-path-investigator"}
+      - {"id":"coverage","kind":"verification","title":"Challenge coverage","detail":"Look for material gaps in the evidence and audit scope.","agent":"security-coverage-critic"}
+      - {"id":"confirm","kind":"verification","title":"Verify findings independently","detail":"Confirm or qualify candidate findings against supporting evidence.","agent":"security-auditor"}
+      - {"id":"reconcile","kind":"stage","title":"Reconcile and check consistency","detail":"Resolve disputes with evidence and run consistency checks."}
+      - {"id":"report","kind":"output","title":"Return risk and evidence","detail":"Report verified findings, coverage, and limitations."}
+      - {"id":"limited","kind":"limited","title":"Stop or give preliminary evidence","detail":"Missing authority or isolation limits what the audit can claim."}
+    edges:
+      - {"from":"scope","to":"map","kind":"conditional","label":"Authorized and supported"}
+      - {"from":"scope","to":"limited","kind":"conditional","label":"Scope or isolation unavailable"}
+      - {"from":"map","to":"authority","kind":"coordination","label":"Authority lane"}
+      - {"from":"map","to":"trust","kind":"coordination","label":"Trust lane"}
+      - {"from":"authority","to":"coverage","kind":"sequence"}
+      - {"from":"trust","to":"coverage","kind":"sequence"}
+      - {"from":"coverage","to":"map","kind":"feedback","label":"Material evidence gap"}
+      - {"from":"coverage","to":"confirm","kind":"conditional","label":"Coverage sufficient"}
+      - {"from":"confirm","to":"reconcile","kind":"sequence"}
+      - {"from":"reconcile","to":"report","kind":"sequence"}
+  research:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Define the question","detail":"Bound the audience, decisions, allowed evidence, and budget."}
+      - {"id":"plan","kind":"stage","title":"Plan evidence coverage","detail":"Split the question into independently answerable claims."}
+      - {"id":"scout","kind":"specialist","title":"Collect scoped evidence","detail":"Assign independent research lanes where available.","agent":"research-scout"}
+      - {"id":"coverage","kind":"verification","title":"Challenge coverage","detail":"Identify gaps and adverse evidence before synthesis.","agent":"research-coverage-critic"}
+      - {"id":"verify","kind":"verification","title":"Verify material claims","detail":"Use fresh verification where supported and preserve uncertainty.","agent":"research-evidence-verifier"}
+      - {"id":"report","kind":"output","title":"Reconcile and report","detail":"Validate the record and publish a source-traceable answer."}
+    edges:
+      - {"from":"scope","to":"plan","kind":"sequence"}
+      - {"from":"plan","to":"scout","kind":"coordination","label":"Scoped claim assignment"}
+      - {"from":"scout","to":"coverage","kind":"sequence"}
+      - {"from":"coverage","to":"scout","kind":"feedback","label":"Budgeted follow-up"}
+      - {"from":"coverage","to":"verify","kind":"conditional","label":"Coverage sufficient"}
+      - {"from":"verify","to":"report","kind":"sequence"}
+  code-impact-exploration:
+    nodes:
+      - {"id":"pin","kind":"entry","title":"Pin the target","detail":"Record revision, requested behavior, and the reachable boundary."}
+      - {"id":"path","kind":"specialist","title":"Trace code paths","detail":"Follow entrypoints through real consumers, dependencies and sinks.","agent":"code-path-explorer"}
+      - {"id":"contract","kind":"specialist","title":"Inspect contracts","detail":"Independently trace affected API, state, and compatibility contracts.","agent":"code-contract-explorer"}
+      - {"id":"coverage","kind":"verification","title":"Challenge coverage","detail":"Look for missing boundaries or alternate execution paths.","agent":"code-coverage-critic"}
+      - {"id":"verify","kind":"verification","title":"Verify candidate evidence","detail":"Check consequential claims and qualify unverified behavior.","agent":"code-evidence-verifier"}
+      - {"id":"out","kind":"output","title":"Return ownership and impact","detail":"Report affected components, evidence, limitations and a scoped handoff."}
+    edges:
+      - {"from":"pin","to":"path","kind":"coordination","label":"Path lane"}
+      - {"from":"pin","to":"contract","kind":"coordination","label":"Contract lane"}
+      - {"from":"path","to":"coverage","kind":"sequence"}
+      - {"from":"contract","to":"coverage","kind":"sequence"}
+      - {"from":"coverage","to":"path","kind":"feedback","label":"Material path gap"}
+      - {"from":"coverage","to":"contract","kind":"feedback","label":"Material contract gap"}
+      - {"from":"coverage","to":"verify","kind":"conditional","label":"Evidence ready"}
+      - {"from":"verify","to":"out","kind":"sequence"}
+  application-health-assessment:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Scope the assessment","detail":"Confirm the system, audience, authority and desired evidence."}
+      - {"id":"route","kind":"decision","title":"Choose investigation lanes","detail":"Use isolated specialists only when they add useful evidence."}
+      - {"id":"direct","kind":"stage","title":"Inspect locally","detail":"Gather the requested evidence in the current context."}
+      - {"id":"agents","kind":"specialist","title":"Collect specialist findings","detail":"Select relevant investigators and a test-evidence lane only when warranted."}
+      - {"id":"challenge","kind":"verification","title":"Challenge findings","detail":"Independently challenge material evidence when supported."}
+      - {"id":"out","kind":"output","title":"Report health and gaps","detail":"State observed issues, limitations, and recommended ownership."}
+    edges:
+      - {"from":"scope","to":"route","kind":"sequence"}
+      - {"from":"route","to":"direct","kind":"conditional","label":"Direct assessment"}
+      - {"from":"route","to":"agents","kind":"conditional","label":"Useful isolated lanes"}
+      - {"from":"direct","to":"challenge","kind":"sequence"}
+      - {"from":"agents","to":"challenge","kind":"sequence"}
+      - {"from":"challenge","to":"route","kind":"feedback","label":"One bounded follow-up"}
+      - {"from":"challenge","to":"out","kind":"conditional","label":"Coverage sufficient or limits recorded"}
+  visualize:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Scope the visual investigation","detail":"Pin the system, target revision, perspective, and effort."}
+      - {"id":"explore","kind":"specialist","title":"Explore bounded areas","detail":"Pass narrowly scoped threads to explorers when justified.","agent":"visualize-explorer"}
+      - {"id":"graph","kind":"stage","title":"Reconcile the graph","detail":"Connect evidence-backed nodes and edges before building the view."}
+      - {"id":"verify","kind":"verification","title":"Verify graph claims","detail":"Challenge the topology and provenance.","agent":"visualize-graph-verifier"}
+      - {"id":"failure","kind":"verification","title":"Verify suspected failure","detail":"Use the failure verifier only for a scoped suspected defect.","agent":"visualize-failure-verifier"}
+      - {"id":"handoff","kind":"output","title":"Validate and deliver","detail":"Report the graph, supporting evidence and unsupported paths."}
+    edges:
+      - {"from":"scope","to":"explore","kind":"sequence"}
+      - {"from":"scope","to":"graph","kind":"conditional","label":"Focused direct pass"}
+      - {"from":"explore","to":"graph","kind":"sequence"}
+      - {"from":"graph","to":"verify","kind":"sequence"}
+      - {"from":"graph","to":"failure","kind":"conditional","label":"Suspected defect"}
+      - {"from":"failure","to":"verify","kind":"sequence"}
+      - {"from":"verify","to":"graph","kind":"feedback","label":"Evidence-backed correction"}
+      - {"from":"verify","to":"handoff","kind":"sequence"}
+  product-showcase:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Classify the request","detail":"The coordinator fixes the scope, source baseline, authority, and collaboration path."}
+      - {"id":"route","kind":"decision","title":"Select the showcase route","detail":"Route by concept, read-only audit, or separately authorized delivery."}
+      - {"id":"context","kind":"specialist","title":"Ground audience and proof","detail":"Use relevant product, content and audience roles to verify the narrative foundations."}
+      - {"id":"directions","kind":"stage","title":"Develop credible directions","detail":"Prepare a direction or bounded comparable experiments in the approved scope."}
+      - {"id":"choose","kind":"decision","title":"Review and select","detail":"Reconcile critique. Experimental comparisons require user selection."}
+      - {"id":"audit","kind":"verification","title":"Audit the existing experience","detail":"Inspect sections, layout and page journeys with only the warranted lenses."}
+      - {"id":"authorize","kind":"decision","title":"Check build authority","detail":"Freeze the chosen direction and allowed scope before a delivery handoff."}
+      - {"id":"build","kind":"specialist","title":"Hand off approved delivery","detail":"Reuse UI delivery and render checks without restarting discovery.","workflow":"ui-design-build-review"}
+      - {"id":"out","kind":"output","title":"Report or return delivery results","detail":"State decisions, validated evidence, and any required next decision."}
+    edges:
+      - {"from":"scope","to":"route","kind":"sequence"}
+      - {"from":"route","to":"context","kind":"conditional","label":"Concept"}
+      - {"from":"route","to":"audit","kind":"conditional","label":"Existing experience audit"}
+      - {"from":"route","to":"authorize","kind":"conditional","label":"Approved delivery"}
+      - {"from":"context","to":"directions","kind":"sequence"}
+      - {"from":"directions","to":"choose","kind":"sequence"}
+      - {"from":"choose","to":"directions","kind":"feedback","label":"One bounded direction revision"}
+      - {"from":"choose","to":"out","kind":"conditional","label":"Waiting for selection"}
+      - {"from":"choose","to":"authorize","kind":"conditional","label":"Direction resolved"}
+      - {"from":"audit","to":"out","kind":"conditional","label":"Report only"}
+      - {"from":"audit","to":"authorize","kind":"conditional","label":"Separately requested remediation"}
+      - {"from":"authorize","to":"out","kind":"conditional","label":"No build authority"}
+      - {"from":"authorize","to":"build","kind":"conditional","label":"Write scope approved"}
+      - {"from":"build","to":"out","kind":"sequence"}
+  career-transition:
+    nodes:
+      - {"id":"plan","kind":"entry","title":"Read the plan state","detail":"Inspect the active, proposed or imported plan and the request."}
+      - {"id":"route","kind":"decision","title":"Choose the next eligible path","detail":"Check review triggers, approval, capacity and task readiness."}
+      - {"id":"pending","kind":"limited","title":"Wait for a plan decision","detail":"Present the pending version and stop if approval is required."}
+      - {"id":"replan","kind":"specialist","title":"Create, audit, or review a plan","detail":"Use the plan workflow for the appropriate planning mode.","workflow":"career-plan"}
+      - {"id":"work","kind":"specialist","title":"Dispatch ready work","detail":"Choose only authorized tasks with met dependencies and acceptance criteria."}
+      - {"id":"progress","kind":"output","title":"Record progress and stop","detail":"Record accepted evidence, blocked tasks, and the next ready choice."}
+    edges:
+      - {"from":"plan","to":"route","kind":"sequence"}
+      - {"from":"route","to":"pending","kind":"conditional","label":"Approval pending"}
+      - {"from":"route","to":"replan","kind":"conditional","label":"No plan, import, or review trigger"}
+      - {"from":"route","to":"work","kind":"conditional","label":"Active plan and ready work"}
+      - {"from":"replan","to":"pending","kind":"conditional","label":"Proposed version requires approval"}
+      - {"from":"replan","to":"progress","kind":"conditional","label":"Plan audit or update complete"}
+      - {"from":"work","to":"progress","kind":"sequence"}
+  career-plan:
+    nodes:
+      - {"id":"mode","kind":"entry","title":"Choose planning mode","detail":"Distinguish a new plan, import, audit, and review or replan."}
+      - {"id":"baseline","kind":"stage","title":"Establish the planning baseline","detail":"Use the supplied plan or clarify goals, capacity and constraints.","agent":"career-planner"}
+      - {"id":"assess","kind":"verification","title":"Assess the plan","detail":"Check evidence, feasibility and consequences of changing direction."}
+      - {"id":"decision","kind":"decision","title":"Keep or propose a version","detail":"Review the active plan against the available evidence."}
+      - {"id":"pending","kind":"limited","title":"Present the proposed version","detail":"A new active version requires explicit approval."}
+      - {"id":"out","kind":"output","title":"Return the plan outcome","detail":"Publish the audit, active plan or accepted version to the user's workspace."}
+    edges:
+      - {"from":"mode","to":"baseline","kind":"sequence"}
+      - {"from":"baseline","to":"assess","kind":"sequence"}
+      - {"from":"assess","to":"decision","kind":"sequence"}
+      - {"from":"decision","to":"out","kind":"conditional","label":"Audit, keep, or insufficient evidence"}
+      - {"from":"decision","to":"pending","kind":"conditional","label":"New version proposed"}
+      - {"from":"pending","to":"out","kind":"conditional","label":"Explicitly approved"}
+  career-presence:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Scope the presence review","detail":"Confirm profiles, audience, and authorization."}
+      - {"id":"audit","kind":"verification","title":"Audit current presence","detail":"Assess observable claims and positioning across the requested surfaces.","agent":"career-presence-auditor"}
+      - {"id":"route","kind":"decision","title":"Choose the deliverable","detail":"Select audit-only or an authorized follow-up for the chosen surface."}
+      - {"id":"linkedin","kind":"specialist","title":"Improve the LinkedIn profile","detail":"Delegate only that profile's approved scope.","workflow":"career-linkedin-profile"}
+      - {"id":"github","kind":"specialist","title":"Improve the GitHub profile","detail":"Delegate only that profile's approved scope.","workflow":"career-github-profile"}
+      - {"id":"other","kind":"specialist","title":"Handle another surface","detail":"Use the extension workflow where the installed roles need composition.","workflow":"career-extension"}
+      - {"id":"out","kind":"output","title":"Return the assessment","detail":"Record scope, improvements and evidence limitations."}
+    edges:
+      - {"from":"scope","to":"audit","kind":"sequence"}
+      - {"from":"audit","to":"route","kind":"sequence"}
+      - {"from":"route","to":"out","kind":"conditional","label":"Audit only"}
+      - {"from":"route","to":"linkedin","kind":"conditional","label":"LinkedIn authorized"}
+      - {"from":"route","to":"github","kind":"conditional","label":"GitHub authorized"}
+      - {"from":"route","to":"other","kind":"conditional","label":"Other approved surface"}
+      - {"from":"linkedin","to":"out","kind":"sequence"}
+      - {"from":"github","to":"out","kind":"sequence"}
+      - {"from":"other","to":"out","kind":"sequence"}
+  career-extension:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Define the unsupported request","detail":"Pin intended inputs, evidence and authority for this task."}
+      - {"id":"route","kind":"decision","title":"Check existing capabilities","detail":"Prefer an exact installed capability or a safe composition."}
+      - {"id":"compose","kind":"specialist","title":"Compose installed capabilities","detail":"Delegate a non-recursive scoped task to available roles."}
+      - {"id":"spec","kind":"stage","title":"Propose a temporary procedure","detail":"Define the missing behavior, limits, and acceptance."}
+      - {"id":"approval","kind":"decision","title":"Check authority to proceed","detail":"Seek explicit permission where scope or persistence expands."}
+      - {"id":"out","kind":"output","title":"Execute and report","detail":"Run within the approved boundary and report results."}
+      - {"id":"blocked","kind":"limited","title":"Return the blocker","detail":"Stop when required capability, evidence or authorization is unavailable."}
+    edges:
+      - {"from":"scope","to":"route","kind":"sequence"}
+      - {"from":"route","to":"compose","kind":"conditional","label":"Exact or composable"}
+      - {"from":"route","to":"spec","kind":"conditional","label":"Missing capability"}
+      - {"from":"compose","to":"out","kind":"sequence"}
+      - {"from":"spec","to":"approval","kind":"sequence"}
+      - {"from":"approval","to":"out","kind":"conditional","label":"Permitted"}
+      - {"from":"approval","to":"blocked","kind":"conditional","label":"Unavailable or declined"}
+  career-job-search:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Set role criteria","detail":"Capture constraints, target roles and any supplied job description."}
+      - {"id":"route","kind":"decision","title":"Use supplied roles or search","detail":"Skip discovery when the user provides the target."}
+      - {"id":"scout","kind":"specialist","title":"Discover candidate roles","detail":"Use bounded sourcing lanes for the requested market.","agent":"career-job-scout"}
+      - {"id":"verify","kind":"verification","title":"Deduplicate and verify listings","detail":"Check role status and evidence before evaluation."}
+      - {"id":"fit","kind":"specialist","title":"Assess fit per role","detail":"Judge match and tradeoffs, including missing information.","agent":"career-opportunity-analyst"}
+      - {"id":"out","kind":"output","title":"Shortlist and recommend","detail":"Return pursue, hold or skip. Application stays user-controlled."}
+    edges:
+      - {"from":"scope","to":"route","kind":"sequence"}
+      - {"from":"route","to":"scout","kind":"conditional","label":"Search required"}
+      - {"from":"route","to":"fit","kind":"conditional","label":"Provided role"}
+      - {"from":"scout","to":"verify","kind":"sequence"}
+      - {"from":"verify","to":"fit","kind":"sequence"}
+      - {"from":"fit","to":"out","kind":"sequence"}
+  career-company:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Confirm company and question","detail":"Scope company identity, opportunity and sources."}
+      - {"id":"investigate","kind":"specialist","title":"Investigate and corroborate","detail":"Use public primary evidence and independent lanes when useful.","agent":"career-company-investigator"}
+      - {"id":"critic","kind":"verification","title":"Challenge company claims","detail":"Reconcile adverse evidence, material gaps and uncertainty.","agent":"career-critic"}
+      - {"id":"out","kind":"output","title":"Return the company assessment","detail":"Connect the evidence and risk to the user's decision."}
+    edges:
+      - {"from":"scope","to":"investigate","kind":"sequence"}
+      - {"from":"investigate","to":"critic","kind":"sequence"}
+      - {"from":"critic","to":"out","kind":"sequence"}
+  career-application:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Scope the application draft","detail":"Confirm target role, verified baseline and permitted output."}
+      - {"id":"strategy","kind":"specialist","title":"Tailor the positioning","detail":"The resume strategist matches material role requirements to real evidence.","agent":"career-resume-strategist"}
+      - {"id":"edit","kind":"specialist","title":"Refine the draft","detail":"Use editorial support when wording or structure needs it.","agent":"career-content-editor"}
+      - {"id":"verify","kind":"verification","title":"Verify evidence and critique fit","detail":"Challenge claims independently and reconcile recruiter or critic findings.","agent":"career-evidence-verifier"}
+      - {"id":"out","kind":"output","title":"Return the application draft","detail":"The user controls external submission."}
+    edges:
+      - {"from":"scope","to":"strategy","kind":"sequence"}
+      - {"from":"strategy","to":"edit","kind":"conditional","label":"Editorial work needed"}
+      - {"from":"strategy","to":"verify","kind":"conditional","label":"Draft ready"}
+      - {"from":"edit","to":"verify","kind":"sequence"}
+      - {"from":"verify","to":"strategy","kind":"feedback","label":"Bounded revision, then reverify"}
+      - {"from":"verify","to":"out","kind":"conditional","label":"Ready or caveats recorded"}
+  career-interview:
+    nodes:
+      - {"id":"route","kind":"entry","title":"Choose the interview mode","detail":"Select interview prep, mock practice, or an offline quiz."}
+      - {"id":"prep","kind":"specialist","title":"Prepare for the interview","detail":"Build a role and stage-specific prep plan."}
+      - {"id":"ask","kind":"specialist","title":"Ask one mock question","detail":"Wait for an actual answer before scoring or following up.","agent":"career-technical-interviewer"}
+      - {"id":"feedback","kind":"verification","title":"Give grounded feedback","detail":"Use independent evaluation where supported and follow up within budget."}
+      - {"id":"quiz","kind":"specialist","title":"Build and review the quiz","detail":"Use separate author and reviewer roles; keep answers hidden until requested."}
+      - {"id":"out","kind":"output","title":"Return next practice steps","detail":"Summarize real evidence and suggested practice."}
+    edges:
+      - {"from":"route","to":"prep","kind":"conditional","label":"Prep"}
+      - {"from":"route","to":"ask","kind":"conditional","label":"Mock"}
+      - {"from":"route","to":"quiz","kind":"conditional","label":"Offline quiz"}
+      - {"from":"prep","to":"out","kind":"sequence"}
+      - {"from":"ask","to":"feedback","kind":"conditional","label":"Actual answer received"}
+      - {"from":"feedback","to":"ask","kind":"feedback","label":"Within follow-up budget"}
+      - {"from":"feedback","to":"out","kind":"conditional","label":"Mock complete"}
+      - {"from":"quiz","to":"out","kind":"sequence"}
+  career-offer:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Collect the actual terms","detail":"Use supplied details and record missing offer terms."}
+      - {"id":"analyze","kind":"specialist","title":"Compare normalized scenarios","detail":"Evaluate real terms and tradeoffs against the candidate's criteria.","agent":"career-offer-analyst"}
+      - {"id":"verify","kind":"verification","title":"Verify arithmetic and critique","detail":"Challenge calculations and assumptions before advising."}
+      - {"id":"draft","kind":"specialist","title":"Draft negotiation points","detail":"Produce an optional draft without contacting the employer."}
+      - {"id":"out","kind":"output","title":"Present the decision","detail":"The candidate owns the decision and communication."}
+    edges:
+      - {"from":"scope","to":"analyze","kind":"sequence"}
+      - {"from":"analyze","to":"verify","kind":"sequence"}
+      - {"from":"verify","to":"draft","kind":"conditional","label":"Negotiation requested"}
+      - {"from":"verify","to":"out","kind":"conditional","label":"Decision only"}
+      - {"from":"draft","to":"out","kind":"sequence"}
+  career-projects:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Choose the project objective","detail":"Distinguish evaluation, improvement, or project suggestions."}
+      - {"id":"evaluate","kind":"specialist","title":"Assess the project evidence","detail":"Examine audience relevance, technical scope, and existing artifacts.","agent":"career-project-evaluator"}
+      - {"id":"code","kind":"specialist","title":"Verify code evidence","detail":"Investigate source only when useful and permitted."}
+      - {"id":"critic","kind":"verification","title":"Rank and challenge options","detail":"Compare impact and feasibility and challenge weak conclusions.","agent":"career-critic"}
+      - {"id":"out","kind":"output","title":"Return project priorities","detail":"Recommend preserving, improving, deferring, or proposing work."}
+    edges:
+      - {"from":"scope","to":"evaluate","kind":"sequence"}
+      - {"from":"evaluate","to":"code","kind":"conditional","label":"Code evidence needed"}
+      - {"from":"evaluate","to":"critic","kind":"conditional","label":"Evidence sufficient"}
+      - {"from":"code","to":"critic","kind":"sequence"}
+      - {"from":"critic","to":"out","kind":"sequence"}
+  career-github-profile:
+    nodes:
+      - {"id":"audit","kind":"entry","title":"Audit the GitHub profile","detail":"Inspect the authorized profile, repositories, and existing claims."}
+      - {"id":"evidence","kind":"stage","title":"Freeze verified evidence","detail":"Decide which claims and repositories support the target audience."}
+      - {"id":"optimize","kind":"specialist","title":"Improve relevant sections","detail":"Scope specialists to individual profile sections as needed.","agent":"career-presence-optimizer"}
+      - {"id":"check","kind":"verification","title":"Verify claims and review","detail":"Independently check the evidence and editorial quality.","agent":"career-evidence-verifier"}
+      - {"id":"out","kind":"output","title":"Return a profile update draft","detail":"The user controls any profile updates."}
+    edges:
+      - {"from":"audit","to":"evidence","kind":"sequence"}
+      - {"from":"evidence","to":"optimize","kind":"sequence"}
+      - {"from":"optimize","to":"check","kind":"sequence"}
+      - {"from":"check","to":"optimize","kind":"feedback","label":"Bounded claim or editorial correction"}
+      - {"from":"check","to":"out","kind":"conditional","label":"Ready or caveats recorded"}
+  career-linkedin-profile:
+    nodes:
+      - {"id":"audit","kind":"entry","title":"Audit the LinkedIn profile","detail":"Pin the intended audience, evidence and approved sections."}
+      - {"id":"write","kind":"specialist","title":"Develop scoped sections","detail":"Use separate section assignments where useful.","agent":"career-presence-optimizer"}
+      - {"id":"verify","kind":"verification","title":"Verify claims independently","detail":"Check every material claim against frozen evidence.","agent":"career-evidence-verifier"}
+      - {"id":"edit","kind":"verification","title":"Reconcile the editorial review","detail":"Resolve positioning, wording and evidence conflicts."}
+      - {"id":"out","kind":"output","title":"Return the profile drafts","detail":"Hand off reviewed sections for manual updates."}
+    edges:
+      - {"from":"audit","to":"write","kind":"sequence"}
+      - {"from":"write","to":"verify","kind":"sequence"}
+      - {"from":"verify","to":"edit","kind":"sequence"}
+      - {"from":"edit","to":"write","kind":"feedback","label":"Up to two revisions and reverify"}
+      - {"from":"edit","to":"out","kind":"conditional","label":"Ready or limits recorded"}
+  career-content-research:
+    nodes:
+      - {"id":"topic","kind":"entry","title":"Determine the research entry","detail":"Start from a named topic or scout within the approved scope."}
+      - {"id":"scout","kind":"specialist","title":"Scout and shortlist topics","detail":"Develop relevant ideas and ground the shortlist."}
+      - {"id":"critique","kind":"verification","title":"Challenge the shortlist","detail":"Challenge weak or duplicate topics within the round budget.","agent":"career-critic"}
+      - {"id":"research","kind":"specialist","title":"Research the chosen topic","detail":"Gather and verify primary evidence for a focused dossier.","agent":"career-content-manager"}
+      - {"id":"out","kind":"output","title":"Return the dossier","detail":"State evidence and gaps. Writing is a separate requested step."}
+    edges:
+      - {"from":"topic","to":"scout","kind":"conditional","label":"Topic discovery"}
+      - {"from":"topic","to":"research","kind":"conditional","label":"Explicit topic"}
+      - {"from":"scout","to":"critique","kind":"sequence"}
+      - {"from":"critique","to":"scout","kind":"feedback","label":"Bounded shortlist revision"}
+      - {"from":"critique","to":"research","kind":"conditional","label":"Topic selected"}
+      - {"from":"research","to":"out","kind":"sequence"}
+  career-blog:
+    nodes:
+      - {"id":"brief","kind":"entry","title":"Ground the blog brief","detail":"Confirm topic, target audience, evidence and collaboration mode."}
+      - {"id":"outline","kind":"stage","title":"Develop the outline","detail":"Organize the evidence and article intent into an outline."}
+      - {"id":"approval","kind":"decision","title":"Confirm outline approval","detail":"In collaborative mode, wait for the user's approval before drafting."}
+      - {"id":"write","kind":"specialist","title":"Draft the requested sections","detail":"Assign writer scopes using approved claims and the outline.","agent":"career-content-writer"}
+      - {"id":"verify","kind":"verification","title":"Edit, verify and critique","detail":"Review copy and evidence independently as appropriate.","agent":"career-evidence-verifier"}
+      - {"id":"out","kind":"output","title":"Return the article draft","detail":"Deliver reviewed copy for manual publication."}
+    edges:
+      - {"from":"brief","to":"outline","kind":"sequence"}
+      - {"from":"outline","to":"approval","kind":"conditional","label":"Collaborative path"}
+      - {"from":"outline","to":"write","kind":"conditional","label":"Direct authorized writing"}
+      - {"from":"approval","to":"write","kind":"conditional","label":"Outline approved"}
+      - {"from":"write","to":"verify","kind":"sequence"}
+      - {"from":"verify","to":"write","kind":"feedback","label":"Up to two revisions and reverify"}
+      - {"from":"verify","to":"out","kind":"conditional","label":"Ready or limits recorded"}
+  career-linkedin-content:
+    nodes:
+      - {"id":"scope","kind":"entry","title":"Resume or scope a post","detail":"Resume any applicable recurring occurrence, then ground the topic and evidence."}
+      - {"id":"write","kind":"specialist","title":"Draft the post","detail":"Use the approved topic, evidence and audience.","agent":"career-content-writer"}
+      - {"id":"verify","kind":"verification","title":"Edit and verify independently","detail":"Check claims and reader value before handing off.","agent":"career-evidence-verifier"}
+      - {"id":"out","kind":"output","title":"Return the reviewed draft","detail":"The user controls publishing and scheduling."}
+    edges:
+      - {"from":"scope","to":"write","kind":"sequence"}
+      - {"from":"write","to":"verify","kind":"sequence"}
+      - {"from":"verify","to":"write","kind":"feedback","label":"Bounded editorial correction and reverify"}
+      - {"from":"verify","to":"out","kind":"conditional","label":"Ready or caveats recorded"}

@@ -130,6 +130,12 @@ Supported adapters include `--agent claude-code`, `--agent codex`, `--agent curs
 
 See the comprehensive **[Installation Guide](docs/installation.md)** for architecture, security invariants, conflict resolution policies, and runtime capability levels.
 
+### Website workflow maps
+
+[catalog/execution-graphs.yaml](catalog/execution-graphs.yaml) describes execution routes for every cataloged skill and workflow. Edit its graph when the corresponding `SKILL.md` or `WORKFLOW.md` changes control flow. Use labeled conditional edges for decisions, coordination edges for handoffs, and feedback edges for bounded returns. Node descriptions summarize stage behavior and link to the canonical procedure. This file is website metadata and is outside installed capability directories.
+
+Successful validation on `main` can dispatch a site preview. A successful stable npm publish can dispatch a release update with its source SHA, release version, run ID, and verified tarball checksum. Set `TOOLKIT_SITE_APP_ID` and `TOOLKIT_SITE_REPOSITORY` as repository variables and `TOOLKIT_SITE_APP_PRIVATE_KEY` as a secret to enable dispatch. The GitHub App is installed on the site repository and needs Contents write permission there.
+
 ### Deterministic ZIP Packaging
 
 Use `scripts/bundle.py` to package standalone skills or composed profiles into byte-for-byte reproducible ZIP archives with cryptographic manifests and SHA-256 checksums:
