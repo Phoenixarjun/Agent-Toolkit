@@ -1,0 +1,44 @@
+name: Notify Toolkit website
+
+on:
+  workflow_call:
+    inputs:
+      event:
+        required: true
+        type: string
+      release_version:
+        type: string
+      tarball_sha256:
+        type: string
+    secrets:
+      TOOLKIT_SITE_APP_PRIVATE_KEY:
+        required: false
+
+permissions: {}
+
+jobs:
+  notify:
+    if: ${{ vars.TOOLKIT_SITE_APP_ID != '' && vars.TOOLKIT_SITE_REPOSITORY != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/create-github-app-token@v2
+        id: app
+        with:
+          app-id: ${{ vars.TOOLKIT_SITE_APP_ID }}
+          private-key: ${{ secrets.TOOLKIT_SITE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ vars.TOOLKIT_SITE_REPOSITORY }}
+          permission-contents: write
+      - name: Dispatch the exact Toolkit revision
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SITE_REPOSITORY: ${{ github.repository_owner }}/${{ vars.TOOLKIT_SITE_REPOSITORY }}
+          EVENT_TYPE: ${{ inputs.event }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          RELEASE_TARBALL_SHA256: ${{ inputs.tarball_sha256 }}
+        run: |
+          jq -n --arg event "$EVENT_TYPE" --arg sha "$GITHUB_SHA" \
+            --arg version "$RELEASE_VERSION" --arg checksum "$RELEASE_TARBALL_SHA256" --arg run "$GITHUB_RUN_ID" \
+            '{event_type: $event, client_payload: {sha: $sha, version: $version, tarball_sha256: $checksum, run_id: $run}}' |
+            gh api "repos/$SITE_REPOSITORY/dispatches" --input -

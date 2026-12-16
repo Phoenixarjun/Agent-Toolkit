@@ -203,6 +203,92 @@ def validate_profiles(ids):
                     fail(f"{path.relative_to(ROOT)}: unknown {field} reference {value}")
 
 
+def validate_execution_graphs(ids):
+    path = ROOT / "catalog" / "execution-graphs.yaml"
+    data = load_yaml(path)
+    name = path.relative_to(ROOT)
+    if not isinstance(data, dict) or data.get("schema_version") != 1:
+        fail(f"{name}: expected execution graph schema version 1")
+        return
+
+    for group in ("skills", "workflows"):
+        graphs = data.get(group)
+        if not isinstance(graphs, dict) or set(graphs) != ids.get(group, set()):
+            fail(f"{name}: {group} graph IDs must match the catalog")
+            continue
+        for graph_id, graph in graphs.items():
+            validate_execution_graph(f"{name}: {group}.{graph_id}", graph, ids)
+
+
+def validate_execution_graph(location, graph, ids):
+    node_kinds = {"entry", "stage", "decision", "specialist", "verification", "output", "limited"}
+    edge_kinds = {"sequence", "conditional", "feedback", "coordination"}
+    nodes = graph.get("nodes") if isinstance(graph, dict) else None
+    edges = graph.get("edges") if isinstance(graph, dict) else None
+    if not isinstance(nodes, list) or not nodes or not isinstance(edges, list) or not edges:
+        fail(f"{location}: expected nodes and transitions")
+        return
+
+    predecessors = {}
+    entry_ids = []
+    for node in nodes:
+        if not isinstance(node, dict):
+            fail(f"{location}: expected a node mapping")
+            continue
+        node_id = node.get("id")
+        kind = node.get("kind")
+        if not isinstance(node_id, str) or not NAME_RE.fullmatch(node_id) or node_id in predecessors:
+            fail(f"{location}: invalid or duplicate node ID {node_id!r}")
+            continue
+        predecessors[node_id] = set()
+        if kind == "entry":
+            entry_ids.append(node_id)
+        if not isinstance(kind, str) or kind not in node_kinds or any(not isinstance(node.get(key), str) or not node[key].strip()
+                                        for key in ("title", "detail")):
+            fail(f"{location}: invalid node kind, title or detail for {node_id}")
+        for field, group in (("agent", "agents"), ("skill", "skills"), ("workflow", "workflows")):
+            reference = node.get(field)
+            if reference is not None and (not isinstance(reference, str) or reference not in ids.get(group, set())):
+                fail(f"{location}: unknown {field} reference {reference!r} on {node_id}")
+
+    if len(entry_ids) != 1 or not isinstance(nodes[0], dict) or nodes[0].get("id") != entry_ids[0]:
+        fail(f"{location}: expected one entry as the first node")
+        return
+
+    transitions = set()
+    for edge in edges:
+        if not isinstance(edge, dict):
+            fail(f"{location}: expected a transition mapping")
+            continue
+        origin, target, kind, label = (edge.get(key) for key in ("from", "to", "kind", "label"))
+        if not all(isinstance(value, str) for value in (origin, target, kind)):
+            fail(f"{location}: expected transition IDs and kind")
+            continue
+        if origin not in predecessors or target not in predecessors or kind not in edge_kinds:
+            fail(f"{location}: invalid transition {origin} to {target} ({kind})")
+            continue
+        if (label is not None or kind in {"conditional", "feedback"}) and (not isinstance(label, str) or not label.strip()):
+            fail(f"{location}: expected a condition or return trigger for {origin} to {target}")
+            continue
+        transition = (origin, target, kind, label)
+        if transition in transitions:
+            fail(f"{location}: duplicate transition {origin} to {target}")
+        transitions.add(transition)
+        if kind != "feedback":
+            predecessors[target].add(origin)
+
+    roots = {node for node, parents in predecessors.items() if not parents}
+    if roots != set(entry_ids):
+        fail(f"{location}: each node must be reachable through forward transitions from the entry")
+        return
+    visited = set()
+    while roots:
+        visited.update(roots)
+        roots = {node for node, parents in predecessors.items() if node not in visited and parents <= visited}
+    if len(visited) != len(predecessors):
+        fail(f"{location}: forward transitions contain a cycle; mark return transitions as feedback")
+
+
 def main():
     skill_paths = sorted((ROOT / "skills").glob("*/SKILL.md"))
     if not skill_paths:
@@ -213,6 +299,7 @@ def main():
     validate_toml_files()
     ids = validate_catalog()
     validate_profiles(ids)
+    validate_execution_graphs(ids)
     if errors:
         print("FAIL")
         for error in errors:

@@ -181,3 +181,14 @@ jobs:
         run: |
           cd candidate
           npm publish "./$TARBALL_NAME" --registry=https://registry.npmjs.org/ --access public --provenance --ignore-scripts
+
+  website-release:
+    needs: [build-and-verify, publish]
+    if: ${{ !contains(inputs.release_version, '-') }}
+    uses: ./.github/workflows/notify-site.yml
+    with:
+      event: toolkit-npm-published
+      release_version: ${{ inputs.release_version }}
+      tarball_sha256: ${{ needs.build-and-verify.outputs.tarball_sha256 }}
+    secrets:
+      TOOLKIT_SITE_APP_PRIVATE_KEY: ${{ secrets.TOOLKIT_SITE_APP_PRIVATE_KEY }}
