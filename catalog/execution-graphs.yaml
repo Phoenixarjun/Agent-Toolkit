@@ -295,19 +295,19 @@ workflows:
   ui-design-build-review:
     nodes:
       - {"id":"route","kind":"entry","title":"Discover and route","detail":"The coordinator freezes scope, mode, evidence and write authority.","source":"stage-1--discovery-route-and-authorization"}
-      - {"id":"experience","kind":"specialist","title":"Validate the experience","detail":"The Product Designer establishes user jobs, priorities and evidence needs.","source":"stage-2--design-intelligence--experience-validity"}
-      - {"id":"layout","kind":"specialist","title":"Set the layout direction","detail":"The Layout Architect works from the approved experience fragment.","source":"stage-3--layout-and-direction"}
+      - {"id":"experience","kind":"specialist","title":"Validate the experience","detail":"The Product Designer establishes user jobs, priorities and evidence needs.","source":"stage-2--design-intelligence--experience-validity","agent":"product-designer"}
+      - {"id":"layout","kind":"specialist","title":"Set the layout direction","detail":"The Layout Architect works from the approved experience fragment.","source":"stage-3--layout-and-direction","agent":"layout-architect"}
       - {"id":"craft","kind":"decision","title":"Choose specialist input","detail":"The coordinator can combine relevant roles. Each receives only its scoped brief and references, and no role runs by default."}
-      - {"id":"visual","kind":"specialist","title":"Visual craft","detail":"Develop the visual system when hierarchy, type, color or material direction needs it."}
-      - {"id":"motion","kind":"specialist","title":"Interaction and motion","detail":"Map consequential interaction, state and motion to a functional contract."}
-      - {"id":"cinema","kind":"specialist","title":"Cinematic direction","detail":"Use when sequential visual storytelling has a justified purpose and fallback."}
-      - {"id":"spatial","kind":"specialist","title":"Web 3D engineering","detail":"Use when spatial behavior has a justified purpose, available tools and fallback.","skill":"web-3d-engineering"}
+      - {"id":"visual","kind":"specialist","title":"Visual craft","detail":"Develop the visual system when hierarchy, type, color or material direction needs it.","agent":"visual-craft-designer"}
+      - {"id":"motion","kind":"specialist","title":"Interaction and motion","detail":"Map consequential interaction, state and motion to a functional contract.","agent":"interaction-motion-designer"}
+      - {"id":"cinema","kind":"specialist","title":"Cinematic direction","detail":"Use when sequential visual storytelling has a justified purpose and fallback.","agent":"cinematic-experience-director"}
+      - {"id":"spatial","kind":"specialist","title":"Web 3D engineering","detail":"Use when spatial behavior has a justified purpose, available tools and fallback.","skill":"web-3d-engineering","agent":"web-3d-engineer"}
       - {"id":"select","kind":"decision","title":"Freeze direction and authority","detail":"Synthesize the direction. Experimental paths may require the user's selection. Check write authorization separately."}
       - {"id":"wait","kind":"limited","title":"Report or await selection","detail":"A concept can end with a report. Pending selection or missing authorization prevents a product build."}
       - {"id":"build","kind":"stage","title":"Build the authorized slice","detail":"Implement only the approved bounds and preserve the working foundation.","skill":"code","source":"stage-4--authorized-vertical-slice"}
       - {"id":"audit","kind":"verification","title":"Inspect existing evidence","detail":"Read-only audit skips experience design, layout, and implementation. Record evidence limits.","source":"read-only-audit-route"}
       - {"id":"render","kind":"verification","title":"Inspect the rendered result","detail":"Check actual mobile and desktop states, accessibility and interactions.","source":"stage-5--rendered-inspection"}
-      - {"id":"critic","kind":"specialist","title":"Independent UI critique","detail":"When rendered evidence and isolation are available, pass the scoped brief and visible evidence first.","source":"stage-6--independent-criticism-and-bounded-refinement"}
+      - {"id":"critic","kind":"specialist","title":"Independent UI critique","detail":"When rendered evidence and isolation are available, pass the scoped brief and visible evidence first.","source":"stage-6--independent-criticism-and-bounded-refinement","agent":"ui-critic"}
       - {"id":"decision","kind":"decision","title":"Reconcile findings","detail":"The coordinator chooses a bounded correction only for an authorized build with eligible defects."}
       - {"id":"out","kind":"output","title":"Report outcome and limits","detail":"State coverage, findings, and verified outcome or unavailable evidence."}
     edges:
@@ -362,10 +362,10 @@ workflows:
     nodes:
       - {"id":"scope","kind":"entry","title":"Check permission and scope","detail":"Establish authorized targets, audit boundaries, and runtime assurance."}
       - {"id":"map","kind":"stage","title":"Map assets and invariants","detail":"Pin evidence, ownership, and security boundaries."}
-      - {"id":"authority","kind":"specialist","title":"Review authority paths","detail":"Independently inspect authority and trust decisions."}
-      - {"id":"trust","kind":"specialist","title":"Review trust paths","detail":"Independently inspect trust transitions and their supporting evidence."}
-      - {"id":"coverage","kind":"verification","title":"Challenge coverage","detail":"Look for material gaps in the evidence and audit scope."}
-      - {"id":"confirm","kind":"verification","title":"Verify findings independently","detail":"Confirm or qualify candidate findings against supporting evidence."}
+      - {"id":"authority","kind":"specialist","title":"Review authority paths","detail":"Independently inspect authority and trust decisions.","agent":"security-authority-investigator"}
+      - {"id":"trust","kind":"specialist","title":"Review trust paths","detail":"Independently inspect trust transitions and their supporting evidence.","agent":"security-trust-path-investigator"}
+      - {"id":"coverage","kind":"verification","title":"Challenge coverage","detail":"Look for material gaps in the evidence and audit scope.","agent":"security-coverage-critic"}
+      - {"id":"confirm","kind":"verification","title":"Verify findings independently","detail":"Confirm or qualify candidate findings against supporting evidence.","agent":"security-auditor"}
       - {"id":"reconcile","kind":"stage","title":"Reconcile and check consistency","detail":"Resolve disputes with evidence and run consistency checks."}
       - {"id":"report","kind":"output","title":"Return risk and evidence","detail":"Report verified findings, coverage, and limitations."}
       - {"id":"limited","kind":"limited","title":"Stop or give preliminary evidence","detail":"Missing authority or isolation limits what the audit can claim."}
@@ -384,9 +384,9 @@ workflows:
     nodes:
       - {"id":"scope","kind":"entry","title":"Define the question","detail":"Bound the audience, decisions, allowed evidence, and budget."}
       - {"id":"plan","kind":"stage","title":"Plan evidence coverage","detail":"Split the question into independently answerable claims."}
-      - {"id":"scout","kind":"specialist","title":"Collect scoped evidence","detail":"Assign independent research lanes where available."}
-      - {"id":"coverage","kind":"verification","title":"Challenge coverage","detail":"Identify gaps and adverse evidence before synthesis."}
-      - {"id":"verify","kind":"verification","title":"Verify material claims","detail":"Use fresh verification where supported and preserve uncertainty."}
+      - {"id":"scout","kind":"specialist","title":"Collect scoped evidence","detail":"Assign independent research lanes where available.","agent":"research-scout"}
+      - {"id":"coverage","kind":"verification","title":"Challenge coverage","detail":"Identify gaps and adverse evidence before synthesis.","agent":"research-coverage-critic"}
+      - {"id":"verify","kind":"verification","title":"Verify material claims","detail":"Use fresh verification where supported and preserve uncertainty.","agent":"research-evidence-verifier"}
       - {"id":"report","kind":"output","title":"Reconcile and report","detail":"Validate the record and publish a source-traceable answer."}
     edges:
       - {"from":"scope","to":"plan","kind":"sequence"}
@@ -398,10 +398,10 @@ workflows:
   code-impact-exploration:
     nodes:
       - {"id":"pin","kind":"entry","title":"Pin the target","detail":"Record revision, requested behavior, and the reachable boundary."}
-      - {"id":"path","kind":"specialist","title":"Trace code paths","detail":"Follow entrypoints through real consumers, dependencies and sinks."}
-      - {"id":"contract","kind":"specialist","title":"Inspect contracts","detail":"Independently trace affected API, state, and compatibility contracts."}
-      - {"id":"coverage","kind":"verification","title":"Challenge coverage","detail":"Look for missing boundaries or alternate execution paths."}
-      - {"id":"verify","kind":"verification","title":"Verify candidate evidence","detail":"Check consequential claims and qualify unverified behavior."}
+      - {"id":"path","kind":"specialist","title":"Trace code paths","detail":"Follow entrypoints through real consumers, dependencies and sinks.","agent":"code-path-explorer"}
+      - {"id":"contract","kind":"specialist","title":"Inspect contracts","detail":"Independently trace affected API, state, and compatibility contracts.","agent":"code-contract-explorer"}
+      - {"id":"coverage","kind":"verification","title":"Challenge coverage","detail":"Look for missing boundaries or alternate execution paths.","agent":"code-coverage-critic"}
+      - {"id":"verify","kind":"verification","title":"Verify candidate evidence","detail":"Check consequential claims and qualify unverified behavior.","agent":"code-evidence-verifier"}
       - {"id":"out","kind":"output","title":"Return ownership and impact","detail":"Report affected components, evidence, limitations and a scoped handoff."}
     edges:
       - {"from":"pin","to":"path","kind":"coordination","label":"Path lane"}
@@ -431,10 +431,10 @@ workflows:
   visualize:
     nodes:
       - {"id":"scope","kind":"entry","title":"Scope the visual investigation","detail":"Pin the system, target revision, perspective, and effort."}
-      - {"id":"explore","kind":"specialist","title":"Explore bounded areas","detail":"Pass narrowly scoped threads to explorers when justified."}
+      - {"id":"explore","kind":"specialist","title":"Explore bounded areas","detail":"Pass narrowly scoped threads to explorers when justified.","agent":"visualize-explorer"}
       - {"id":"graph","kind":"stage","title":"Reconcile the graph","detail":"Connect evidence-backed nodes and edges before building the view."}
-      - {"id":"verify","kind":"verification","title":"Verify graph claims","detail":"Challenge the topology and provenance."}
-      - {"id":"failure","kind":"verification","title":"Verify suspected failure","detail":"Use the failure verifier only for a scoped suspected defect."}
+      - {"id":"verify","kind":"verification","title":"Verify graph claims","detail":"Challenge the topology and provenance.","agent":"visualize-graph-verifier"}
+      - {"id":"failure","kind":"verification","title":"Verify suspected failure","detail":"Use the failure verifier only for a scoped suspected defect.","agent":"visualize-failure-verifier"}
       - {"id":"handoff","kind":"output","title":"Validate and deliver","detail":"Report the graph, supporting evidence and unsupported paths."}
     edges:
       - {"from":"scope","to":"explore","kind":"sequence"}
@@ -490,7 +490,7 @@ workflows:
   career-plan:
     nodes:
       - {"id":"mode","kind":"entry","title":"Choose planning mode","detail":"Distinguish a new plan, import, audit, and review or replan."}
-      - {"id":"baseline","kind":"stage","title":"Establish the planning baseline","detail":"Use the supplied plan or clarify goals, capacity and constraints."}
+      - {"id":"baseline","kind":"stage","title":"Establish the planning baseline","detail":"Use the supplied plan or clarify goals, capacity and constraints.","agent":"career-planner"}
       - {"id":"assess","kind":"verification","title":"Assess the plan","detail":"Check evidence, feasibility and consequences of changing direction."}
       - {"id":"decision","kind":"decision","title":"Keep or propose a version","detail":"Review the active plan against the available evidence."}
       - {"id":"pending","kind":"limited","title":"Present the proposed version","detail":"A new active version requires explicit approval."}
@@ -505,7 +505,7 @@ workflows:
   career-presence:
     nodes:
       - {"id":"scope","kind":"entry","title":"Scope the presence review","detail":"Confirm profiles, audience, and authorization."}
-      - {"id":"audit","kind":"verification","title":"Audit current presence","detail":"Assess observable claims and positioning across the requested surfaces."}
+      - {"id":"audit","kind":"verification","title":"Audit current presence","detail":"Assess observable claims and positioning across the requested surfaces.","agent":"career-presence-auditor"}
       - {"id":"route","kind":"decision","title":"Choose the deliverable","detail":"Select audit-only or an authorized follow-up for the chosen surface."}
       - {"id":"linkedin","kind":"specialist","title":"Improve the LinkedIn profile","detail":"Delegate only that profile's approved scope.","workflow":"career-linkedin-profile"}
       - {"id":"github","kind":"specialist","title":"Improve the GitHub profile","detail":"Delegate only that profile's approved scope.","workflow":"career-github-profile"}
@@ -542,9 +542,9 @@ workflows:
     nodes:
       - {"id":"scope","kind":"entry","title":"Set role criteria","detail":"Capture constraints, target roles and any supplied job description."}
       - {"id":"route","kind":"decision","title":"Use supplied roles or search","detail":"Skip discovery when the user provides the target."}
-      - {"id":"scout","kind":"specialist","title":"Discover candidate roles","detail":"Use bounded sourcing lanes for the requested market."}
+      - {"id":"scout","kind":"specialist","title":"Discover candidate roles","detail":"Use bounded sourcing lanes for the requested market.","agent":"career-job-scout"}
       - {"id":"verify","kind":"verification","title":"Deduplicate and verify listings","detail":"Check role status and evidence before evaluation."}
-      - {"id":"fit","kind":"specialist","title":"Assess fit per role","detail":"Judge match and tradeoffs, including missing information."}
+      - {"id":"fit","kind":"specialist","title":"Assess fit per role","detail":"Judge match and tradeoffs, including missing information.","agent":"career-opportunity-analyst"}
       - {"id":"out","kind":"output","title":"Shortlist and recommend","detail":"Return pursue, hold or skip. Application stays user-controlled."}
     edges:
       - {"from":"scope","to":"route","kind":"sequence"}
@@ -556,8 +556,8 @@ workflows:
   career-company:
     nodes:
       - {"id":"scope","kind":"entry","title":"Confirm company and question","detail":"Scope company identity, opportunity and sources."}
-      - {"id":"investigate","kind":"specialist","title":"Investigate and corroborate","detail":"Use public primary evidence and independent lanes when useful."}
-      - {"id":"critic","kind":"verification","title":"Challenge company claims","detail":"Reconcile adverse evidence, material gaps and uncertainty."}
+      - {"id":"investigate","kind":"specialist","title":"Investigate and corroborate","detail":"Use public primary evidence and independent lanes when useful.","agent":"career-company-investigator"}
+      - {"id":"critic","kind":"verification","title":"Challenge company claims","detail":"Reconcile adverse evidence, material gaps and uncertainty.","agent":"career-critic"}
       - {"id":"out","kind":"output","title":"Return the company assessment","detail":"Connect the evidence and risk to the user's decision."}
     edges:
       - {"from":"scope","to":"investigate","kind":"sequence"}
@@ -566,9 +566,9 @@ workflows:
   career-application:
     nodes:
       - {"id":"scope","kind":"entry","title":"Scope the application draft","detail":"Confirm target role, verified baseline and permitted output."}
-      - {"id":"strategy","kind":"specialist","title":"Tailor the positioning","detail":"The resume strategist matches material role requirements to real evidence."}
-      - {"id":"edit","kind":"specialist","title":"Refine the draft","detail":"Use editorial support when wording or structure needs it."}
-      - {"id":"verify","kind":"verification","title":"Verify evidence and critique fit","detail":"Challenge claims independently and reconcile recruiter or critic findings."}
+      - {"id":"strategy","kind":"specialist","title":"Tailor the positioning","detail":"The resume strategist matches material role requirements to real evidence.","agent":"career-resume-strategist"}
+      - {"id":"edit","kind":"specialist","title":"Refine the draft","detail":"Use editorial support when wording or structure needs it.","agent":"career-content-editor"}
+      - {"id":"verify","kind":"verification","title":"Verify evidence and critique fit","detail":"Challenge claims independently and reconcile recruiter or critic findings.","agent":"career-evidence-verifier"}
       - {"id":"out","kind":"output","title":"Return the application draft","detail":"The user controls external submission."}
     edges:
       - {"from":"scope","to":"strategy","kind":"sequence"}
@@ -581,7 +581,7 @@ workflows:
     nodes:
       - {"id":"route","kind":"entry","title":"Choose the interview mode","detail":"Select interview prep, mock practice, or an offline quiz."}
       - {"id":"prep","kind":"specialist","title":"Prepare for the interview","detail":"Build a role and stage-specific prep plan."}
-      - {"id":"ask","kind":"specialist","title":"Ask one mock question","detail":"Wait for an actual answer before scoring or following up."}
+      - {"id":"ask","kind":"specialist","title":"Ask one mock question","detail":"Wait for an actual answer before scoring or following up.","agent":"career-technical-interviewer"}
       - {"id":"feedback","kind":"verification","title":"Give grounded feedback","detail":"Use independent evaluation where supported and follow up within budget."}
       - {"id":"quiz","kind":"specialist","title":"Build and review the quiz","detail":"Use separate author and reviewer roles; keep answers hidden until requested."}
       - {"id":"out","kind":"output","title":"Return next practice steps","detail":"Summarize real evidence and suggested practice."}
@@ -597,7 +597,7 @@ workflows:
   career-offer:
     nodes:
       - {"id":"scope","kind":"entry","title":"Collect the actual terms","detail":"Use supplied details and record missing offer terms."}
-      - {"id":"analyze","kind":"specialist","title":"Compare normalized scenarios","detail":"Evaluate real terms and tradeoffs against the candidate's criteria."}
+      - {"id":"analyze","kind":"specialist","title":"Compare normalized scenarios","detail":"Evaluate real terms and tradeoffs against the candidate's criteria.","agent":"career-offer-analyst"}
       - {"id":"verify","kind":"verification","title":"Verify arithmetic and critique","detail":"Challenge calculations and assumptions before advising."}
       - {"id":"draft","kind":"specialist","title":"Draft negotiation points","detail":"Produce an optional draft without contacting the employer."}
       - {"id":"out","kind":"output","title":"Present the decision","detail":"The candidate owns the decision and communication."}
@@ -610,9 +610,9 @@ workflows:
   career-projects:
     nodes:
       - {"id":"scope","kind":"entry","title":"Choose the project objective","detail":"Distinguish evaluation, improvement, or project suggestions."}
-      - {"id":"evaluate","kind":"specialist","title":"Assess the project evidence","detail":"Examine audience relevance, technical scope, and existing artifacts."}
+      - {"id":"evaluate","kind":"specialist","title":"Assess the project evidence","detail":"Examine audience relevance, technical scope, and existing artifacts.","agent":"career-project-evaluator"}
       - {"id":"code","kind":"specialist","title":"Verify code evidence","detail":"Investigate source only when useful and permitted."}
-      - {"id":"critic","kind":"verification","title":"Rank and challenge options","detail":"Compare impact and feasibility and challenge weak conclusions."}
+      - {"id":"critic","kind":"verification","title":"Rank and challenge options","detail":"Compare impact and feasibility and challenge weak conclusions.","agent":"career-critic"}
       - {"id":"out","kind":"output","title":"Return project priorities","detail":"Recommend preserving, improving, deferring, or proposing work."}
     edges:
       - {"from":"scope","to":"evaluate","kind":"sequence"}
@@ -624,8 +624,8 @@ workflows:
     nodes:
       - {"id":"audit","kind":"entry","title":"Audit the GitHub profile","detail":"Inspect the authorized profile, repositories, and existing claims."}
       - {"id":"evidence","kind":"stage","title":"Freeze verified evidence","detail":"Decide which claims and repositories support the target audience."}
-      - {"id":"optimize","kind":"specialist","title":"Improve relevant sections","detail":"Scope specialists to individual profile sections as needed."}
-      - {"id":"check","kind":"verification","title":"Verify claims and review","detail":"Independently check the evidence and editorial quality."}
+      - {"id":"optimize","kind":"specialist","title":"Improve relevant sections","detail":"Scope specialists to individual profile sections as needed.","agent":"career-presence-optimizer"}
+      - {"id":"check","kind":"verification","title":"Verify claims and review","detail":"Independently check the evidence and editorial quality.","agent":"career-evidence-verifier"}
       - {"id":"out","kind":"output","title":"Return a profile update draft","detail":"The user controls any profile updates."}
     edges:
       - {"from":"audit","to":"evidence","kind":"sequence"}
@@ -636,8 +636,8 @@ workflows:
   career-linkedin-profile:
     nodes:
       - {"id":"audit","kind":"entry","title":"Audit the LinkedIn profile","detail":"Pin the intended audience, evidence and approved sections."}
-      - {"id":"write","kind":"specialist","title":"Develop scoped sections","detail":"Use separate section assignments where useful."}
-      - {"id":"verify","kind":"verification","title":"Verify claims independently","detail":"Check every material claim against frozen evidence."}
+      - {"id":"write","kind":"specialist","title":"Develop scoped sections","detail":"Use separate section assignments where useful.","agent":"career-presence-optimizer"}
+      - {"id":"verify","kind":"verification","title":"Verify claims independently","detail":"Check every material claim against frozen evidence.","agent":"career-evidence-verifier"}
       - {"id":"edit","kind":"verification","title":"Reconcile the editorial review","detail":"Resolve positioning, wording and evidence conflicts."}
       - {"id":"out","kind":"output","title":"Return the profile drafts","detail":"Hand off reviewed sections for manual updates."}
     edges:
@@ -650,8 +650,8 @@ workflows:
     nodes:
       - {"id":"topic","kind":"entry","title":"Determine the research entry","detail":"Start from a named topic or scout within the approved scope."}
       - {"id":"scout","kind":"specialist","title":"Scout and shortlist topics","detail":"Develop relevant ideas and ground the shortlist."}
-      - {"id":"critique","kind":"verification","title":"Challenge the shortlist","detail":"Challenge weak or duplicate topics within the round budget."}
-      - {"id":"research","kind":"specialist","title":"Research the chosen topic","detail":"Gather and verify primary evidence for a focused dossier."}
+      - {"id":"critique","kind":"verification","title":"Challenge the shortlist","detail":"Challenge weak or duplicate topics within the round budget.","agent":"career-critic"}
+      - {"id":"research","kind":"specialist","title":"Research the chosen topic","detail":"Gather and verify primary evidence for a focused dossier.","agent":"career-content-manager"}
       - {"id":"out","kind":"output","title":"Return the dossier","detail":"State evidence and gaps. Writing is a separate requested step."}
     edges:
       - {"from":"topic","to":"scout","kind":"conditional","label":"Topic discovery"}
@@ -665,8 +665,8 @@ workflows:
       - {"id":"brief","kind":"entry","title":"Ground the blog brief","detail":"Confirm topic, target audience, evidence and collaboration mode."}
       - {"id":"outline","kind":"stage","title":"Develop the outline","detail":"Organize the evidence and article intent into an outline."}
       - {"id":"approval","kind":"decision","title":"Confirm outline approval","detail":"In collaborative mode, wait for the user's approval before drafting."}
-      - {"id":"write","kind":"specialist","title":"Draft the requested sections","detail":"Assign writer scopes using approved claims and the outline."}
-      - {"id":"verify","kind":"verification","title":"Edit, verify and critique","detail":"Review copy and evidence independently as appropriate."}
+      - {"id":"write","kind":"specialist","title":"Draft the requested sections","detail":"Assign writer scopes using approved claims and the outline.","agent":"career-content-writer"}
+      - {"id":"verify","kind":"verification","title":"Edit, verify and critique","detail":"Review copy and evidence independently as appropriate.","agent":"career-evidence-verifier"}
       - {"id":"out","kind":"output","title":"Return the article draft","detail":"Deliver reviewed copy for manual publication."}
     edges:
       - {"from":"brief","to":"outline","kind":"sequence"}
@@ -679,8 +679,8 @@ workflows:
   career-linkedin-content:
     nodes:
       - {"id":"scope","kind":"entry","title":"Resume or scope a post","detail":"Resume any applicable recurring occurrence, then ground the topic and evidence."}
-      - {"id":"write","kind":"specialist","title":"Draft the post","detail":"Use the approved topic, evidence and audience."}
-      - {"id":"verify","kind":"verification","title":"Edit and verify independently","detail":"Check claims and reader value before handing off."}
+      - {"id":"write","kind":"specialist","title":"Draft the post","detail":"Use the approved topic, evidence and audience.","agent":"career-content-writer"}
+      - {"id":"verify","kind":"verification","title":"Edit and verify independently","detail":"Check claims and reader value before handing off.","agent":"career-evidence-verifier"}
       - {"id":"out","kind":"output","title":"Return the reviewed draft","detail":"The user controls publishing and scheduling."}
     edges:
       - {"from":"scope","to":"write","kind":"sequence"}
