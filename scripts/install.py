@@ -36,6 +36,121 @@ except ImportError:
 ROOT = Path(__file__).resolve().parents[1]
 MANAGED_START_MARKER = "<!-- BEGIN AGENT-TOOLKIT MANAGED BLOCK -->"
 MANAGED_END_MARKER = "<!-- END AGENT-TOOLKIT MANAGED BLOCK -->"
+CANONICAL_PATH_PATTERN = re.compile(
+    r"(?<![\w./-])(?:\.\./\.\./)?((?:agents|skills|workflows|knowledge|templates/documents|forms|rules|scripts|evals)/[A-Za-z0-9_.*<>/{}-]*)"
+)
+
+
+def rewrite_installed_canonical_paths(
+    text: str,
+    artifacts: Optional[List[ResolvedArtifact]] = None,
+    extra_asset_rels: Optional[List[str]] = None,
+) -> str:
+    updated = re.sub(
+        r"(?<!\.agent-toolkit/)(?:\.\./\.\./)?web-app/(career|visualize)/",
+        r".agent-toolkit/apps/\1/",
+        text,
+    )
+    if artifacts:
+        for wf in artifacts:
+            if wf.group == "workflows":
+                trusted_wf = f".agent-toolkit/{wf.canonical_path}"
+                for raw_wf in dict.fromkeys([wf.canonical_path, f"workflows/{wf.id}/WORKFLOW.md"]):
+                    updated = re.sub(
+                        r"(?<!\.agent-toolkit/)(?:\.\./\.\./)?" + re.escape(raw_wf),
+                        trusted_wf,
+                        updated,
+                    )
+    if extra_asset_rels:
+        for raw_asset in dict.fromkeys(extra_asset_rels):
+            trusted_asset = f".agent-toolkit/{raw_asset}"
+            updated = re.sub(
+                r"(?<!\.agent-toolkit/)(?:\.\./\.\./)?" + re.escape(raw_asset),
+                trusted_asset,
+                updated,
+            )
+
+    def replace_match(match: re.Match[str]) -> str:
+        rel = match.group(1)
+        clean = rel.rstrip("/.")
+        if not clean:
+            return match.group(0)
+        parts = clean.split("/")
+        prefix_two = "/".join(parts[:2]) if len(parts) >= 2 else clean
+        if (ROOT / clean).exists() or (ROOT / prefix_two).exists():
+            return f".agent-toolkit/{rel}"
+        return match.group(0)
+
+    return CANONICAL_PATH_PATTERN.sub(replace_match, updated)
+
+
+def plan_canonical_artifact_files(
+    artifacts: List[ResolvedArtifact],
+    include_apps: bool = True,
+) -> List[PlanFile]:
+    planned: List[PlanFile] = []
+    for art in artifacts:
+        src_path = ROOT / art.canonical_path
+        if art.group == "apps":
+            if not include_apps:
+                continue
+            app_name = art.id.replace("-viewer", "")
+            for file_path in sorted(src_path.rglob("*")):
+                if not file_path.is_file():
+                    continue
+                if any(part in file_path.parts for part in ["tests", "__pycache__"]):
+                    continue
+                if file_path.name.endswith((".test.mjs", ".test.cjs", ".test.js")):
+                    continue
+                rel_to_app = file_path.relative_to(src_path).as_posix()
+                dest_rel = f".agent-toolkit/apps/{app_name}/{rel_to_app}"
+                rel_to_root = file_path.relative_to(ROOT).as_posix()
+                planned.append(PlanFile(rel_destination=dest_rel, source_path=rel_to_root))
+        elif src_path.is_file():
+            dest_rel = f".agent-toolkit/{art.canonical_path}"
+            if art.group in ("workflows", "skills", "agents") and src_path.suffix == ".md":
+                orig = src_path.read_text(encoding="utf-8")
+                rewritten = rewrite_installed_canonical_paths(orig, artifacts=artifacts)
+                if rewritten != orig:
+                    planned.append(PlanFile(rel_destination=dest_rel, source_path=None, content=rewritten))
+                    continue
+            planned.append(PlanFile(rel_destination=dest_rel, source_path=art.canonical_path))
+        elif src_path.is_dir():
+            for file_path in sorted(src_path.rglob("*")):
+                if not file_path.is_file():
+                    continue
+                rel_to_root = file_path.relative_to(ROOT).as_posix()
+                dest_rel = f".agent-toolkit/{rel_to_root}"
+                if art.group in ("workflows", "skills", "agents") and file_path.suffix == ".md":
+                    orig = file_path.read_text(encoding="utf-8")
+                    rewritten = rewrite_installed_canonical_paths(orig, artifacts=artifacts)
+                    if rewritten != orig:
+                        planned.append(PlanFile(rel_destination=dest_rel, source_path=None, content=rewritten))
+                        continue
+                planned.append(PlanFile(rel_destination=dest_rel, source_path=rel_to_root))
+    return planned
+
+
+def normalize_antigravity_agent_content(agent_id: str, agent_content: str) -> str:
+    frontmatter = agent_content.split("---\n", 2)
+    has_header = len(frontmatter) == 3 and not frontmatter[0]
+    if has_header:
+        metadata = yaml.safe_load(frontmatter[1]) or {}
+        if not isinstance(metadata, dict):
+            metadata = {}
+        metadata.setdefault("name", agent_id)
+        metadata.setdefault("description", f"Specialist agent {agent_id} from Agent Toolkit")
+        metadata.update(mainAgent=False, subagent=True)
+        header = yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True)
+        return f"---\n{header}---\n{frontmatter[2]}"
+    metadata = {
+        "name": agent_id,
+        "description": f"Specialist agent {agent_id} from Agent Toolkit",
+        "mainAgent": False,
+        "subagent": True,
+    }
+    header = yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True)
+    return f"---\n{header}---\n\n{agent_content}"
 
 
 # ============================================================================
@@ -553,6 +668,7 @@ def serialize_specialist_agent(adapter_spec: AdapterSpec, agent_artifact: Resolv
 
     if adapter_spec.name == "cursor":
         body = frontmatter[2].lstrip() if has_header else agent_content
+        body = rewrite_installed_canonical_paths(body)
         mdc_content = (
             "---\n"
             f"description: {json.dumps(description, ensure_ascii=False)}\n"
@@ -578,31 +694,28 @@ def serialize_specialist_agent(adapter_spec: AdapterSpec, agent_artifact: Resolv
         return PlanFile(rel_destination=dest_rel, source_path=None, content=toml_content, is_adapter_specific=True)
 
     else:
-        # Check if pre-configured adapter agent definition exists
         adapter_dir = ROOT / "adapters" / adapter_spec.name
         if adapter_dir.exists():
             matching_adapter_agents = list(adapter_dir.rglob(f"agent-toolkit-{ag_id}.md"))
             if matching_adapter_agents:
                 adapter_agent_path = matching_adapter_agents[0]
                 dest_rel = f"{adapter_spec.agent_root}/agent-toolkit-{ag_id}.md"
-                return PlanFile(rel_destination=dest_rel, source_path=None, content=adapter_agent_path.read_text(encoding="utf-8"), is_adapter_specific=True)
+                adapted = rewrite_installed_canonical_paths(adapter_agent_path.read_text(encoding="utf-8"))
+                return PlanFile(rel_destination=dest_rel, source_path=None, content=adapted, is_adapter_specific=True)
 
-        # Markdown agent definitions for Claude, Gemini CLI, Copilot, OpenCode, Antigravity
         dest_rel = f"{adapter_spec.agent_root}/{ag_id}.md"
-        if adapter_spec.name == "antigravity" and has_header:
-            metadata.update(mainAgent=False, subagent=True)
-            header = yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True)
-            agent_content = f"---\n{header}---\n{frontmatter[2]}"
-        if not agent_content.startswith("---\n"):
-            wrapped = (
+        rewritten = rewrite_installed_canonical_paths(agent_content)
+        if adapter_spec.name == "antigravity":
+            rewritten = normalize_antigravity_agent_content(ag_id, rewritten)
+        elif not rewritten.startswith("---\n"):
+            rewritten = (
                 "---\n"
                 f"name: {ag_id}\n"
                 f"description: Specialist agent {ag_id} from Agent Toolkit\n"
                 "---\n\n"
-                + agent_content
+                + rewritten
             )
-            return PlanFile(rel_destination=dest_rel, source_path=None, content=wrapped, is_adapter_specific=True)
-        return PlanFile(rel_destination=dest_rel, source_path=None, content=agent_content, is_adapter_specific=True)
+        return PlanFile(rel_destination=dest_rel, source_path=None, content=rewritten, is_adapter_specific=True)
 
 
 # ============================================================================
@@ -668,29 +781,7 @@ def build_installation_plan(
     plan.aliases = dict(existing_aliases)
 
     # 1. Plan canonical resource copies into .agent-toolkit/
-    for art in artifacts:
-        src_path = ROOT / art.canonical_path
-        if art.group == "apps":
-            app_name = art.id.replace("-viewer", "")
-            for file_path in sorted(src_path.rglob("*")):
-                if file_path.is_file():
-                    if any(part in file_path.parts for part in ["tests", "__pycache__"]):
-                        continue
-                    if file_path.name.endswith((".test.mjs", ".test.cjs", ".test.js")):
-                        continue
-                    rel_to_app = file_path.relative_to(src_path).as_posix()
-                    dest_rel = f".agent-toolkit/apps/{app_name}/{rel_to_app}"
-                    rel_to_root = file_path.relative_to(ROOT).as_posix()
-                    plan.files.append(PlanFile(rel_destination=dest_rel, source_path=rel_to_root))
-        elif src_path.is_file():
-            dest_rel = f".agent-toolkit/{art.canonical_path}"
-            plan.files.append(PlanFile(rel_destination=dest_rel, source_path=art.canonical_path))
-        elif src_path.is_dir():
-            for file_path in src_path.rglob("*"):
-                if file_path.is_file():
-                    rel_to_root = file_path.relative_to(ROOT).as_posix()
-                    dest_rel = f".agent-toolkit/{rel_to_root}"
-                    plan.files.append(PlanFile(rel_destination=dest_rel, source_path=rel_to_root))
+    plan.files.extend(plan_canonical_artifact_files(artifacts, include_apps=True))
 
     # Always ensure ENGINEERING-PREFERENCES.md is present in .agent-toolkit/
     pref_source = "templates/documents/ENGINEERING-PREFERENCES.md"
@@ -712,6 +803,9 @@ def build_installation_plan(
         "app-check": [
             "scripts/validate_app_check.py",
             "templates/documents/APP-HEALTH-REPORT.md",
+        ],
+        "product-reality": [
+            "templates/documents/PRODUCT-REALITY-REPORT.md",
         ],
         "research": [
             "scripts/validate_research.py",
@@ -814,7 +908,12 @@ def build_installation_plan(
                 f"Replacing conflicting skills ({', '.join(conflicting_skills)}) with automatic backup."
             )
 
-    # 5. Plan Adapter Skill Directory Files
+    installed_script_rels = [
+        pf.source_path
+        for pf in plan.files
+        if pf.source_path and (pf.source_path.startswith("scripts/") or pf.source_path.startswith("evals/"))
+    ]
+
     adapter_skill_root = spec.preferred_skill_root
     for sk in skills:
         if sk.id in skipped_skills:
@@ -823,88 +922,34 @@ def build_installation_plan(
         effective_id = plan.aliases.get(sk.id, sk.id)
         src_dir = ROOT / sk.canonical_path
         if src_dir.is_dir():
-            for f in src_dir.rglob("*"):
+            for f in sorted(src_dir.rglob("*")):
                 if f.is_file():
                     rel_in_skill = f.relative_to(src_dir).as_posix()
                     dest_rel = f"{adapter_skill_root}/{effective_id}/{rel_in_skill}"
 
-                    # Frontmatter & Alias adjustments for SKILL.md
-                    if rel_in_skill == "SKILL.md":
-                        skill_content = f.read_text(encoding="utf-8")
-                        content_modified = False
+                    if f.suffix == ".md":
+                        orig_content = f.read_text(encoding="utf-8")
+                        skill_content = orig_content
 
-                        # If aliased, update name in frontmatter
-                        if effective_id != sk.id:
-                            skill_content = skill_content.replace(f"name: {sk.id}\n", f"name: {effective_id}\n")
-                            content_modified = True
+                        if rel_in_skill == "SKILL.md":
+                            if effective_id != sk.id:
+                                skill_content = skill_content.replace(f"name: {sk.id}\n", f"name: {effective_id}\n")
 
-                        # Manual-only invocation policy enforcement (e.g. for tune)
-                        is_manual_only = (sk.id == "tune")
-                        if is_manual_only and spec.manual_invocation_strategy in ("frontmatter", "both"):
-                            if "disable-model-invocation:" not in skill_content:
-                                skill_content = skill_content.replace(
-                                    f"name: {effective_id}\n",
-                                    f"name: {effective_id}\ndisable-model-invocation: true\n",
-                                )
-                                content_modified = True
+                            is_manual_only = (sk.id == "tune")
+                            if is_manual_only and spec.manual_invocation_strategy in ("frontmatter", "both"):
+                                if "disable-model-invocation:" not in skill_content:
+                                    skill_content = skill_content.replace(
+                                        f"name: {effective_id}\n",
+                                        f"name: {effective_id}\ndisable-model-invocation: true\n",
+                                    )
 
-                        installed_workflows = [a for a in artifacts if a.group == "workflows"]
-                        for wf in installed_workflows:
-                            trusted_wf = f".agent-toolkit/{wf.canonical_path}"
-                            for raw_wf in dict.fromkeys([wf.canonical_path, f"workflows/{wf.id}/WORKFLOW.md"]):
-                                pattern = re.compile(r"(?<!\.agent-toolkit/)(?:\.\./\.\./)?" + re.escape(raw_wf))
-                                updated_content = pattern.sub(trusted_wf, skill_content)
-                                if updated_content != skill_content:
-                                    skill_content = updated_content
-                                    content_modified = True
+                        skill_content = rewrite_installed_canonical_paths(
+                            skill_content,
+                            artifacts=artifacts,
+                            extra_asset_rels=installed_script_rels,
+                        )
 
-                        installed_script_rels = [
-                            pf.source_path
-                            for pf in plan.files
-                            if pf.source_path and (pf.source_path.startswith("scripts/") or pf.source_path.startswith("evals/"))
-                        ]
-                        for raw_asset in dict.fromkeys(installed_script_rels):
-                            trusted_asset = f".agent-toolkit/{raw_asset}"
-                            asset_pattern = re.compile(r"(?<!\.agent-toolkit/)(?:\.\./\.\./)?" + re.escape(raw_asset))
-                            updated_content = asset_pattern.sub(trusted_asset, skill_content)
-                            if updated_content != skill_content:
-                                skill_content = updated_content
-                                content_modified = True
-
-                        if sk.id == "security-audit":
-                            for raw_path, trusted_path in [
-                                ("templates/documents/SECURITY-AUDIT-REPORT.md", ".agent-toolkit/templates/documents/SECURITY-AUDIT-REPORT.md"),
-                                ("knowledge/security/", ".agent-toolkit/knowledge/security/"),
-                            ]:
-                                pat = re.compile(r"(?<!\.agent-toolkit/)" + re.escape(raw_path))
-                                updated_content = pat.sub(trusted_path, skill_content)
-                                if updated_content != skill_content:
-                                    skill_content = updated_content
-                                    content_modified = True
-
-                        if sk.id in {"ui-ux-design", "web-3d-engineering"}:
-                            skill_content = re.sub(
-                                r"(?<![\w./-])(?=(?:knowledge/ui-ux|agents/ui-ux-design|templates/documents|skills/web-3d-engineering)/)",
-                                ".agent-toolkit/",
-                                skill_content,
-                            )
-                            content_modified = True
-
-                        if sk.id == "app-check":
-                            pat = re.compile(r"(?<!\.agent-toolkit/)templates/APP-HEALTH-REPORT\.md")
-                            updated_content = pat.sub(".agent-toolkit/templates/documents/APP-HEALTH-REPORT.md", skill_content)
-                            if updated_content != skill_content:
-                                skill_content = updated_content
-                                content_modified = True
-
-                        if sk.id == "visualize":
-                            pat = re.compile(r"(?<!\.agent-toolkit/)web-app/visualize/")
-                            updated_content = pat.sub(".agent-toolkit/apps/visualize/", skill_content)
-                            if updated_content != skill_content:
-                                skill_content = updated_content
-                                content_modified = True
-
-                        if content_modified:
+                        if skill_content != orig_content:
                             plan.files.append(
                                 PlanFile(
                                     rel_destination=dest_rel,
@@ -1584,6 +1629,156 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 # Main Entry Point
 # ============================================================================
 
+def rewrite_plugin_agent_paths(text: str, agent_path_map: Dict[str, str]) -> str:
+    updated = text
+    for nested_rel, flat_rel in sorted(agent_path_map.items(), key=lambda kv: len(kv[0]), reverse=True):
+        if nested_rel == flat_rel:
+            continue
+        updated = updated.replace(nested_rel, flat_rel)
+        nested_dir = nested_rel.rsplit("/", 1)[0]
+        flat_dir = flat_rel.rsplit("/", 1)[0]
+        updated = re.sub(re.escape(nested_dir) + r"(?![\w/-])", flat_dir, updated)
+    return updated
+
+
+def export_antigravity_plugin(target_dir: Path, force: bool = False, version: str = "2.3.0") -> Dict[str, Any]:
+    resolved_target = target_dir.resolve()
+    if is_symlink_or_junction(target_dir):
+        raise ValueError(f"Refusing to export into symlink or junction: {target_dir}")
+
+    catalog = get_catalog()
+    agent_entries = [e for e in catalog.get("agents", []) if isinstance(e, dict) and e.get("id") and e.get("path")]
+    agent_path_map: Dict[str, str] = {}
+    for entry in agent_entries:
+        agent_path_map[entry["path"]] = f"agents/{entry['id']}/AGENT.md"
+
+    copy_dirs = [
+        "skills",
+        "workflows",
+        "knowledge",
+        "templates",
+        "forms",
+        "rules",
+        "scripts",
+        "catalog",
+        "profiles",
+        "docs",
+        "adapters",
+        "evals",
+    ]
+    copy_files = ["README.md", "CONTRIBUTING.md", "LICENSE"]
+    skip_dir_names = {"__pycache__", ".git", "node_modules", "dist", ".venv"}
+
+    resolved_target.mkdir(parents=True, exist_ok=True)
+    written_files: List[str] = []
+
+    if force:
+        existing_agents_dir = resolved_target / "agents"
+        if existing_agents_dir.exists() and not is_symlink_or_junction(existing_agents_dir):
+            shutil.rmtree(existing_agents_dir)
+
+    for folder in copy_dirs:
+        src_folder = ROOT / folder
+        if not src_folder.exists():
+            continue
+        for src_file in sorted(src_folder.rglob("*")):
+            if not src_file.is_file():
+                continue
+            if any(part in skip_dir_names for part in src_file.relative_to(src_folder).parts):
+                continue
+            if folder == "scripts" and "tests" in src_file.relative_to(src_folder).parts:
+                continue
+            rel_path = src_file.relative_to(ROOT).as_posix()
+            dest_file = ensure_safe_relative_path(resolved_target, rel_path, reject_symlinks=True)
+            dest_file.parent.mkdir(parents=True, exist_ok=True)
+            if folder in ("skills", "workflows") and src_file.suffix == ".md":
+                content = rewrite_plugin_agent_paths(src_file.read_text(encoding="utf-8"), agent_path_map)
+                dest_file.write_text(content, encoding="utf-8")
+            else:
+                shutil.copy2(src_file, dest_file)
+            written_files.append(rel_path)
+
+    for rel_file in copy_files:
+        src_file = ROOT / rel_file
+        if src_file.exists():
+            dest_file = ensure_safe_relative_path(resolved_target, rel_file, reject_symlinks=True)
+            dest_file.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_file, dest_file)
+            written_files.append(rel_file)
+
+    for entry in agent_entries:
+        ag_id = entry["id"]
+        src_agent = ROOT / entry["path"]
+        if not src_agent.exists():
+            raise FileNotFoundError(f"Cataloged agent missing: {entry['path']}")
+        dest_rel = f"agents/{ag_id}/AGENT.md"
+        dest_agent = ensure_safe_relative_path(resolved_target, dest_rel, reject_symlinks=True)
+        dest_agent.parent.mkdir(parents=True, exist_ok=True)
+        normalized = normalize_antigravity_agent_content(ag_id, src_agent.read_text(encoding="utf-8"))
+        dest_agent.write_text(normalized, encoding="utf-8")
+        written_files.append(dest_rel)
+
+    skill_ids = [e["id"] for e in catalog.get("skills", []) if isinstance(e, dict) and e.get("id")]
+    keywords = ["agent-toolkit", "skills"] + [s for s in skill_ids if s not in ("agent-toolkit", "skills")]
+    description = (
+        "Production-grade engineering playbooks, verification loops, security audits, "
+        "UI/UX design, and reasoning skills for coding agents."
+    )
+
+    plugin_manifest = {
+        "name": "agent-toolkit",
+        "version": version,
+        "description": description,
+        "author": {"name": "Phoenixarjun"},
+        "repository": "https://github.com/Phoenixarjun/Agent-Toolkit",
+        "license": "MIT",
+        "keywords": keywords,
+    }
+    ext_manifest = {
+        "name": "agent-toolkit",
+        "description": description,
+        "version": version,
+        "author": {"name": "Phoenixarjun"},
+    }
+
+    plugin_path = ensure_safe_relative_path(resolved_target, "plugin.json", reject_symlinks=True)
+    plugin_path.write_text(json.dumps(plugin_manifest, indent=2) + "\n", encoding="utf-8")
+    written_files.append("plugin.json")
+
+    ext_path = ensure_safe_relative_path(resolved_target, "gemini-extension.json", reject_symlinks=True)
+    ext_path.write_text(json.dumps(ext_manifest, indent=2) + "\n", encoding="utf-8")
+    written_files.append("gemini-extension.json")
+
+    return {
+        "status": "SUCCESS",
+        "target_dir": str(resolved_target),
+        "skills_count": len(skill_ids),
+        "agents_count": len(agent_entries),
+        "files_written": len(written_files),
+    }
+
+
+def cmd_export_antigravity_plugin(args: argparse.Namespace) -> int:
+    try:
+        res = export_antigravity_plugin(
+            target_dir=Path(args.into),
+            force=bool(args.force),
+            version=args.version,
+        )
+    except Exception as exc:
+        print(f"Error exporting Antigravity plugin: {exc}", file=sys.stderr)
+        return 1
+
+    print("\n======================================================================")
+    print("Agent Toolkit - Antigravity Global Plugin Exported")
+    print("======================================================================")
+    print(f"Destination:   {res['target_dir']}")
+    print(f"Skills:        {res['skills_count']}")
+    print(f"Agents:        {res['agents_count']}")
+    print(f"Files Written: {res['files_written']}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Agent Toolkit Profile-Aware Installer",
@@ -1607,6 +1802,14 @@ def build_parser() -> argparse.ArgumentParser:
     # doctor
     doctor_parser = subparsers.add_parser("doctor", help="Check integrity of an installed project")
     doctor_parser.add_argument("--into", required=True, help="Target project directory to inspect")
+
+    plugin_parser = subparsers.add_parser(
+        "export-antigravity-plugin",
+        help="Export global Antigravity plugin bundle with flattened 1-level agents",
+    )
+    plugin_parser.add_argument("--into", required=True, help="Target plugin directory (e.g. ~/.gemini/config/plugins/agent-toolkit)")
+    plugin_parser.add_argument("--force", action="store_true", help="Replace existing agents directory in target plugin")
+    plugin_parser.add_argument("--version", default="2.3.0", help="Plugin manifest version")
 
     return parser
 
@@ -1661,6 +1864,8 @@ def main() -> int:
         return cmd_apply(args)
     elif args.subcommand == "doctor":
         return cmd_doctor(args)
+    elif args.subcommand == "export-antigravity-plugin":
+        return cmd_export_antigravity_plugin(args)
     return 0
 
 

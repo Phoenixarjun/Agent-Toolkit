@@ -12,12 +12,14 @@ import tempfile
 import unittest
 
 from scripts.install import (
+    ADAPTER_SPECS,
     ROOT,
     get_catalog,
     get_profiles,
     resolve_dependencies,
     build_installation_plan,
     apply_installation_plan,
+    export_antigravity_plugin,
     run_doctor,
     ensure_safe_relative_path,
     MANAGED_START_MARKER,
@@ -878,6 +880,74 @@ class TestTrustedWorkflowResolutionHardening(unittest.TestCase):
         report = run_doctor(self.target)
         self.assertEqual(report["status"], "PASS")
         self.assertGreaterEqual(report["verified_files"], 10)
+
+    def test_installed_workflows_references_and_subagents_resolve_under_agent_toolkit(self):
+        for adapter in ("antigravity", "claude-code", "cursor"):
+            with tempfile.TemporaryDirectory() as td:
+                t_dir = Path(td)
+                plan = build_installation_plan(t_dir, adapter=adapter, profile_id="ui-ux", all_optional=True)
+                apply_installation_plan(plan)
+
+                spec = ADAPTER_SPECS[adapter]
+                skill_md = t_dir / spec.preferred_skill_root / "ui-ux-design" / "SKILL.md"
+                ref_md = t_dir / spec.preferred_skill_root / "ui-ux-design" / "references" / "verification-contract.md"
+                wf_md = t_dir / ".agent-toolkit" / "workflows" / "ui-design-build-review" / "WORKFLOW.md"
+                showcase_md = t_dir / ".agent-toolkit" / "workflows" / "product-showcase" / "WORKFLOW.md"
+
+                self.assertIn(".agent-toolkit/agents/ui-ux-design/product-designer/AGENT.md", skill_md.read_text(encoding="utf-8"))
+                self.assertIn(".agent-toolkit/templates/documents/DESIGN-BRIEF.md", skill_md.read_text(encoding="utf-8"))
+                self.assertIn(".agent-toolkit/scripts/ui_probe.py", ref_md.read_text(encoding="utf-8"))
+                self.assertIn(".agent-toolkit/skills/ui-ux-design/references/specialist-development.md", wf_md.read_text(encoding="utf-8"))
+                self.assertIn(".agent-toolkit/templates/documents/SHOWCASE-REPORT.md", showcase_md.read_text(encoding="utf-8"))
+
+                ext = ".mdc" if adapter == "cursor" else ".md"
+                agent_file = t_dir / spec.agent_root / f"product-designer{ext}"
+                self.assertTrue(agent_file.exists())
+                agent_text = agent_file.read_text(encoding="utf-8")
+                self.assertIn(".agent-toolkit/templates/documents/DESIGN-BRIEF.md", agent_text)
+                self.assertIn(".agent-toolkit/knowledge/ui-ux/experience-architecture.md", agent_text)
+                self.assertNotIn(".agent-toolkit/.agent-toolkit/", agent_text)
+
+                self.assertTrue((t_dir / ".agent-toolkit" / "templates" / "documents" / "DESIGN-BRIEF.md").exists())
+                self.assertTrue((t_dir / ".agent-toolkit" / "agents" / "ui-ux-design" / "product-designer" / "AGENT.md").exists())
+
+    def test_product_reality_and_app_check_resolve_document_templates(self):
+        for skill_id, template_name in [
+            ("app-check", "APP-HEALTH-REPORT.md"),
+            ("product-reality", "PRODUCT-REALITY-REPORT.md"),
+        ]:
+            with tempfile.TemporaryDirectory() as td:
+                t_dir = Path(td)
+                plan = build_installation_plan(t_dir, adapter="antigravity", skill_id=skill_id)
+                apply_installation_plan(plan)
+                skill_text = (t_dir / ".agents" / "skills" / skill_id / "SKILL.md").read_text(encoding="utf-8")
+                expected_ref = f".agent-toolkit/templates/documents/{template_name}"
+                self.assertIn(expected_ref, skill_text)
+                self.assertTrue((t_dir / expected_ref).exists())
+
+    def test_export_antigravity_plugin_flattens_agents_and_rewrites_paths(self):
+        with tempfile.TemporaryDirectory() as td:
+            plugin_dir = Path(td) / "agent-toolkit"
+            res = export_antigravity_plugin(plugin_dir, force=True)
+            self.assertEqual(res["status"], "SUCCESS")
+
+            manifest = json.loads((plugin_dir / "plugin.json").read_text(encoding="utf-8"))
+            self.assertIn("web-3d-engineering", manifest["keywords"])
+            self.assertTrue((plugin_dir / "templates" / "documents" / "DESIGN-BRIEF.md").exists())
+
+            catalog = get_catalog()
+            for ag in catalog["agents"]:
+                flat_agent = plugin_dir / "agents" / ag["id"] / "AGENT.md"
+                self.assertTrue(flat_agent.exists(), f"Missing flattened plugin agent: {ag['id']}")
+                self.assertTrue(flat_agent.read_text(encoding="utf-8").startswith("---\n"))
+
+            ui_skill = (plugin_dir / "skills" / "ui-ux-design" / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("agents/product-designer/AGENT.md", ui_skill)
+            self.assertNotIn("agents/ui-ux-design/product-designer/AGENT.md", ui_skill)
+
+            code_skill = (plugin_dir / "skills" / "code" / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("agents/code-builder/AGENT.md", code_skill)
+            self.assertNotIn("agents/code/code-builder/AGENT.md", code_skill)
 
 
 if __name__ == "__main__":

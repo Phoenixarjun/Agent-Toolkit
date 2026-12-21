@@ -45,6 +45,7 @@ from scripts.install import (
     get_profiles,
     is_symlink_or_junction,
     normalize_adapter,
+    plan_canonical_artifact_files,
     resolve_dependencies,
     run_doctor,
     sha256_content,
@@ -162,17 +163,7 @@ def build_canonical_plan(
         on_conflict="replace",
     )
 
-    for art in artifacts:
-        src_path = ROOT / art.canonical_path
-        if src_path.is_file():
-            dest_rel = f".agent-toolkit/{art.canonical_path}"
-            plan.files.append(PlanFile(rel_destination=dest_rel, source_path=art.canonical_path))
-        elif src_path.is_dir():
-            for file_path in src_path.rglob("*"):
-                if file_path.is_file():
-                    rel_to_root = file_path.relative_to(ROOT).as_posix()
-                    dest_rel = f".agent-toolkit/{rel_to_root}"
-                    plan.files.append(PlanFile(rel_destination=dest_rel, source_path=rel_to_root))
+    plan.files.extend(plan_canonical_artifact_files(artifacts, include_apps=False))
 
     pref_source = "templates/documents/ENGINEERING-PREFERENCES.md"
     pref_dest = ".agent-toolkit/ENGINEERING-PREFERENCES.md"
