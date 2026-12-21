@@ -86,6 +86,14 @@ Verify manifest integrity, detect missing or corrupted files, verify adapter wir
 python scripts/install.py doctor --into ../my-app
 ```
 
+### 5. Global Antigravity Plugin Export (`export-antigravity-plugin`)
+
+Export a global Antigravity plugin directory with 1-level `agents/<id>/AGENT.md` manifests (required by Antigravity's plugin loader) and matching flattened agent path references:
+
+```bash
+python scripts/install.py export-antigravity-plugin --into ~/.gemini/config/plugins/agent-toolkit --force
+```
+
 ---
 
 ## Conflict Detection & Resolution Policies

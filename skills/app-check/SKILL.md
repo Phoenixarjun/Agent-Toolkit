@@ -50,7 +50,7 @@ Load [evidence-and-prioritization.md](references/evidence-and-prioritization.md)
 
 ## 5. Produce one decision-ready report and stop
 
-Use `templates/APP-HEALTH-REPORT.md` or equivalent with:
+Use `templates/documents/APP-HEALTH-REPORT.md` or equivalent with:
 
 - Scope and evidence provenance; verified coverage, excluded surfaces, unknown runtime properties.
 - Executive judgment on current fitness **for the known purpose**, never an invented numeric health score.

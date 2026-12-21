@@ -19,6 +19,9 @@ python scripts/install.py plan --skill code --agent antigravity --all-optional -
 
 # Apply installation
 python scripts/install.py apply --skill code --agent antigravity --all-optional --into <target-dir>
+
+# Export a global Antigravity plugin bundle (flattens agents to 1-level agents/<id>/AGENT.md and rewrites plugin paths)
+python scripts/install.py export-antigravity-plugin --into ~/.gemini/config/plugins/agent-toolkit --force
 ```
 
 ## Runtime Behavior
