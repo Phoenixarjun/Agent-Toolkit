@@ -73,7 +73,7 @@ Never require a permanent agent roster or orchestration framework. If isolated d
 
 ### 6. Deliver one decision-ready Product Reality Report
 
-Use `templates/PRODUCT-REALITY-REPORT.md` if installed, or follow its headings: product thesis and success condition; evidence and substitutes; adoption/value and relevant economics; survival scenarios; verdict, what **not** to build, the smallest meaningful next experiment, and reassessment triggers. Cite material external claims close to the statement, with dates and source limitations. Distinguish what is known from what remains conditional.
+Use `templates/documents/PRODUCT-REALITY-REPORT.md` if installed, or follow its headings: product thesis and success condition; evidence and substitutes; adoption/value and relevant economics; survival scenarios; verdict, what **not** to build, the smallest meaningful next experiment, and reassessment triggers. Cite material external claims close to the statement, with dates and source limitations. Distinguish what is known from what remains conditional.
 
 Verdicts: `PROCEED`, `VALIDATE_FIRST`, `REPOSITION`, `PAUSE`, or `INSUFFICIENT_EVIDENCE`. `PAUSE` requires a positive reason supported by evidence; lack of evidence alone normally means `VALIDATE_FIRST` or `INSUFFICIENT_EVIDENCE`. No single numerical "AI-slop score", fake moat score, forced ROI, or guaranteed product survival.
 
